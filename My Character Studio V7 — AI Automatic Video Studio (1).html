@@ -1,0 +1,2904 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<title>My Character Studio V7 — AI Automatic Video Studio</title>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.min.js" defer></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#0d1527;--shotbg:#091020;--text:#f5f7fb;--muted:#aab5ca;--accent:#8b9cff;--accent-dark:#10162a;--ok:#4f9c7d;--warn:#d4ad62;--danger:#e06c75;--line:#2d3a56;--purple:#a78bfa}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#10182b,#080c17);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);min-height:100vh}
+main{max-width:820px;margin:auto;padding:18px 14px 56px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.topRight{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:700;background:#1e1940;color:#c9b8ff;border:1px solid #4c3d8f;border-radius:30px;padding:6px 10px;white-space:nowrap}
+.savePill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:30px;border:1px solid #334973;background:#18233c;color:#c7d4ee;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.savePill.saving{background:#332a15;border-color:#7a6026;color:#f5d896}
+.savePill.saved{background:#15362c;border-color:#28634f;color:#9af0cf}
+.savePill.error{background:#3b1c24;border-color:#7a3041;color:#ffb4bc}
+.sub,.hint{color:var(--muted);font-size:12px;line-height:1.5;margin:6px 0 0}
+.navTabs{display:flex;gap:8px;margin:14px 0 4px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px}
+.navTab{flex:1;background:transparent;color:var(--muted);border:0;border-radius:10px;padding:10px;font-size:13px;font-weight:700;cursor:pointer}
+.navTab.active{background:var(--accent);color:var(--accent-dark)}
+.page{display:none}
+.page.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+label{display:block;font-size:12px;font-weight:650;color:#d6e0f5;margin:9px 0 5px}
+input[type=file],input[type=text],input[type=password],textarea,input[type=number],select{width:100%;background:var(--panel2);color:#fff;border:1px solid #34425f;border-radius:10px;padding:10px;font:inherit;font-size:14px}
+input[type=file]{padding:8px;font-size:12px}
+textarea{min-height:120px;line-height:1.5;resize:vertical}
+textarea.captionEdit{min-height:58px;font-size:13px;padding:8px 10px}
+textarea.smallArea{min-height:76px;font-size:13px;padding:9px 10px}
+button{border:0;border-radius:11px;padding:11px 12px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;transition:opacity .15s,transform .08s}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.48;cursor:not-allowed}
+.primary{background:var(--accent);color:var(--accent-dark);width:100%;margin-top:10px;font-size:14px;padding:12px}
+.aiBtn{background:linear-gradient(135deg,#8b9cff,#a78bfa);color:#0f1226;width:100%;margin-top:10px;font-size:14px;padding:12px}
+.okBtn{background:#2d8a68;color:#fff;width:100%;margin-top:8px;font-size:14px;padding:12px}
+.secondary{background:#283653;color:#fff;border:1px solid #3b4d70}
+.addBtn{background:#1b3650;color:#9ed0ff;border:1px solid #35608a}
+.dangerBtn{background:#3a1d26;color:#ffadb5;border:1px solid #6b2d3e}
+.smallBtn{padding:7px 9px;font-size:12px;border-radius:9px}
+.iconBtn{padding:6px 8px;font-size:12px;border-radius:8px;min-width:30px}
+.row{display:flex;gap:8px;align-items:stretch}
+.row>*{flex:1;min-width:0}
+.backupGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+@media (max-width:420px){.backupGrid{grid-template-columns:1fr}}
+.activeProjectBanner{background:#101c34;border:1px solid #314b7a;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.activeProjectBanner b{font-size:14px;color:#fff}
+.projectList{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.projectCard{background:var(--panel2);border:1px solid #2b3a58;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.projectCard.active{border-color:#8b9cff;box-shadow:0 0 0 1px rgba(139,156,255,.45)}
+.projectTop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.projectName{font-size:15px;font-weight:700;color:#fff;word-break:break-word}
+.projectMeta{font-size:12px;color:var(--muted);margin-top:3px}
+.projectActions{display:flex;gap:6px;flex-wrap:wrap}
+.inlineForm{background:#111b31;border:1px solid #384e78;border-radius:11px;padding:11px;margin-top:10px;display:none}
+.inlineForm.show{display:block}
+.inlineForm p{margin:0 0 8px;font-size:12px;color:#dce6fa}
+.stepStrip{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0}
+.stepChip{font-size:10px;font-weight:700;padding:4px 8px;border-radius:20px;background:#18233c;border:1px solid #2f4166;color:#9eb0d4}
+.stepChip.done{background:#15362c;border-color:#28634f;color:#9af0cf}
+.stepChip.active{background:#292252;border-color:#6957c2;color:#dcd0ff}
+.stepChip.warn{background:#332714;border-color:#695023;color:#f4d38a}
+#previewWrap{background:#080d18;border-radius:13px;display:flex;justify-content:center;align-items:center;overflow:hidden;border:1px solid #24314c;padding:6px 0}
+canvas{width:min(100%,300px);height:auto;aspect-ratio:9/16;display:block;border-radius:8px;background:#090f1e}
+.refRow{display:flex;gap:12px;align-items:center;margin-top:10px;background:var(--panel2);border:1px solid #2b3954;border-radius:12px;padding:10px}
+.refThumb{width:64px;height:64px;object-fit:cover;border-radius:9px;border:1px solid #3b4d70;background:#080d18;flex:0 0 64px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);text-align:center}
+.refMeta{flex:1;min-width:0}
+.sceneCard{background:var(--panel2);border:1px solid #334366;border-radius:14px;padding:12px;margin:12px 0}
+.sceneHead{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.sceneTitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sceneTitle b{font-size:14px;color:#fff}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;background:#202f4d;color:#b8c7e6;border:1px solid #334973;white-space:nowrap}
+.badge.ok{background:#15362c;color:#9af0cf;border-color:#28634f}
+.badge.warn{background:#332714;color:#f4d38a;border-color:#695023}
+.badge.err{background:#3b1c24;color:#ffb4bc;border-color:#7a3041}
+.badge.accent{background:#232c52;color:#b8c5ff;border-color:#4b5ca3}
+.shotList{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+.shotCard{background:var(--shotbg);border:1px solid #273552;border-radius:12px;padding:10px;transition:border-color .15s}
+.shotCard.hasImg{border-color:#3f8f72}
+.shotCard.activeShot{box-shadow:0 0 0 2px rgba(139,156,255,.55)}
+.shotHead{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.shotHead b{font-size:13px;color:#d6e2ff}
+.shotBody{display:flex;gap:10px;align-items:flex-start}
+.shotThumbWrap{width:76px;height:135px;flex:0 0 76px;border-radius:9px;overflow:hidden;border:1px dashed #3d4f73;background:#070c17;display:flex;align-items:center;justify-content:center;color:#7f90b2;font-size:10px;text-align:center;padding:4px}
+.shotCard.hasImg .shotThumbWrap{border-style:solid;border-color:#3f8f72;padding:0}
+.shotThumbWrap img{width:100%;height:100%;object-fit:cover;display:block}
+.shotControls{flex:1;min-width:0}
+.shotControls label{margin:6px 0 4px}
+.shotControls input[type=file]{padding:6px 8px;font-size:11px}
+.shotControls input[type=text]{padding:7px 9px;font-size:12px}
+.shotControls input[type=number],.shotControls select{padding:7px 8px;font-size:12px}
+.shotActions{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.shotErr{font-size:11px;color:#ffadb5;margin-top:4px;word-break:break-word}
+.status{font-size:13px;color:#c6d2e8;min-height:20px;margin-top:9px;line-height:1.45}
+.storageWarn{background:#3a1d26;color:#ffd0d5;border-left:3px solid var(--danger);border-radius:7px;padding:9px 10px;font-size:12px;line-height:1.45;margin-top:8px;display:none;word-break:break-word}
+.storageWarn.show{display:block}
+.note{background:#2b2418;color:#f2dfb8;border-left:3px solid var(--warn);border-radius:7px;padding:10px;font-size:12px;line-height:1.5}
+.okNote{background:#122b23;color:#b2f0d9;border-left:3px solid var(--ok);border-radius:7px;padding:10px;font-size:12px;line-height:1.5;margin-top:8px}
+.summaryBar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel2);border:1px solid #2b3954;border-radius:11px;padding:10px 12px;font-size:12px;color:#d6e0f5;margin-top:8px}
+.progress{height:8px;background:#293550;border-radius:20px;overflow:hidden;margin-top:10px}
+.bar{height:100%;width:0;background:var(--accent);transition:width .06s linear}
+.previewMeta{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-top:8px;gap:8px;flex-wrap:wrap}
+.confirmBox{background:#2d2024;border:1px solid #6b3341;border-radius:11px;padding:10px;margin-top:10px;display:none}
+.confirmBox.show{display:block}
+.confirmBox p{margin:0 0 8px;font-size:12px;color:#f8d2d7}
+.exportedWrap{margin-top:12px;background:var(--panel2);border:1px solid #28634f;border-radius:12px;padding:10px;display:none}
+.exportedWrap.show{display:block}
+.exportedWrap video{width:100%;max-height:360px;border-radius:9px;background:#000;display:block}
+.emptyState{text-align:center;color:var(--muted);font-size:13px;padding:14px 8px;border:1px dashed #33425f;border-radius:11px;margin-top:8px}
+.toggleRow{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:#dce5f7}
+.toggleRow input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.revHistory{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.revItem{background:var(--panel2);border:1px solid #2a3954;border-radius:9px;padding:8px 10px;font-size:12px;color:#cbd8f2}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:12px;color:#9eb8f0;font-weight:700;padding:4px 0}
+audio{width:100%;margin-top:8px}
+footer{text-align:center;color:#8492ab;font-size:11px;margin-top:20px}
+@media (max-width:440px){
+  .shotBody{gap:8px}
+  .shotThumbWrap{width:64px;height:114px;flex:0 0 64px}
+  .row{gap:6px}
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>🎬 My Character Studio</h1>
+    <div class="topRight">
+      <span id="saveIndicator" class="savePill">⏳ Loading…</span>
+      <span class="tag">V7 • AI Video Studio</span>
+    </div>
+  </div>
+  <p class="sub">Upload 1 character photo + paste Hindi script → AI Scene Plan, Multi-Shot Images, Hindi Voiceover, Dual Preview, Revision Loop &amp; Approved 1080×1920 MP4 Export.</p>
+
+  <!-- Navigation Tabs (Preserved from V6) -->
+  <nav class="navTabs" role="tablist">
+    <button type="button" id="tabEditor" class="navTab active" role="tab" aria-selected="true">✏️ Studio Editor</button>
+    <button type="button" id="tabProjects" class="navTab" role="tab" aria-selected="false">📁 My Projects (<span id="navProjectCount">0</span>)</button>
+  </nav>
+
+  <div id="storageWarn" class="storageWarn"></div>
+  <div id="originNotice" class="note" style="display:none;margin-top:8px"></div>
+  <input id="importBackupInput" type="file" accept=".json,application/json" style="display:none">
+
+  <!-- ===================== PAGE 1: STUDIO EDITOR ===================== -->
+  <div id="pageEditor" class="page active">
+
+    <!-- Project Bar (Preserved from V6) -->
+    <section class="card">
+      <div class="activeProjectBanner">
+        <div>
+          <div class="hint" style="margin:0">Active Project</div>
+          <b id="activeProjectName">Loading…</b>
+        </div>
+        <div class="shotActions">
+          <span id="approvalBadge" class="badge">Draft</span>
+          <span id="draftMeta" class="badge accent">IndexedDB</span>
+        </div>
+      </div>
+      <div class="backupGrid">
+        <button type="button" class="secondary" id="saveDraftBtn">Save Draft</button>
+        <button type="button" class="addBtn" id="newProjectBtn">+ New Project</button>
+        <button type="button" class="secondary" id="exportBackupBtn">Export Project Backup</button>
+        <button type="button" class="secondary" id="importBackupBtn">Import Project Backup</button>
+      </div>
+      <div id="newProjectForm" class="inlineForm">
+        <p>नवीन project चं नाव द्या. सध्याचा project आधी सुरक्षित सेव्ह केला जाईल.</p>
+        <input id="newProjectNameInput" type="text" placeholder="e.g. Diwali Shopping Reel" maxlength="80">
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="primary" id="confirmNewProject" style="margin-top:0;padding:9px">Create Project</button>
+          <button type="button" class="secondary smallBtn" id="cancelNewProject">Cancel</button>
+        </div>
+      </div>
+      <div id="workflowStrip" class="stepStrip"></div>
+    </section>
+
+    <!-- Gemini API Settings (In-memory ONLY, never saved to IDB/backups!) -->
+    <section class="card">
+      <h2>
+        <span>AI Engine Settings (Gemini API)</span>
+        <span id="apiKeyBadge" class="badge warn">Key not set</span>
+      </h2>
+      <div class="note"><b>Security:</b> Your Gemini API key is kept <b>only in browser memory</b> for this session — it is never hardcoded, never stored in IndexedDB, never included in backups, and never logged to console. Browser-side API calls send the key directly to Google's API endpoint from your browser session.</div>
+      <label for="apiKeyInput">Gemini API Key (session only)</label>
+      <div class="row">
+        <input id="apiKeyInput" type="password" placeholder="Paste your Google AI Studio Gemini API key…" autocomplete="off">
+        <button type="button" class="secondary smallBtn" id="toggleKeyBtn" style="flex:0 0 80px">Show</button>
+        <button type="button" class="dangerBtn smallBtn" id="clearKeyBtn" style="flex:0 0 72px">Clear</button>
+      </div>
+      <details>
+        <summary>Configure Model IDs (optional — editable for future updates)</summary>
+        <div class="row">
+          <div>
+            <label for="modelTextInput">Scene &amp; Revision Model</label>
+            <input id="modelTextInput" type="text" value="gemini-3.5-flash-lite">
+          </div>
+          <div>
+            <label for="modelImageInput">Image Generation Model</label>
+            <input id="modelImageInput" type="text" value="gemini-3.1-flash-image">
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="modelTtsInput">Hindi TTS / Voiceover Model</label>
+            <input id="modelTtsInput" type="text" value="gemini-3.8-flash-tts">
+          </div>
+          <div>
+            <label for="ttsVoiceSelect">Voice Name</label>
+            <select id="ttsVoiceSelect">
+              <option value="Puck">Puck (Energetic)</option>
+              <option value="Kore">Kore (Warm / Clear)</option>
+              <option value="Charon">Charon (Deep / Serious)</option>
+              <option value="Fenrir">Fenrir (Bold)</option>
+              <option value="Aoede">Aoede (Expressive)</option>
+              <option value="Zephyr">Zephyr (Bright)</option>
+            </select>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- STEP 1: Master Character Reference -->
+    <section class="card">
+      <h2>1. Master Character Reference</h2>
+      <label for="refInput">तुझी original character sheet / photo निवड</label>
+      <input id="refInput" type="file" accept="image/*">
+      <p class="hint">AI sends this image as <code>inlineData</code> reference conditioning to the image model for every generated shot to help keep face, hair, outfit, and style consistent. (Model conditioning improves consistency strongly but cannot mathematically guarantee 100% pixel-identical faces.)</p>
+      <div id="refBox" class="refRow" style="display:none">
+        <img id="refThumb" class="refThumb" alt="Master character reference">
+        <div class="refMeta">
+          <div style="font-size:13px;font-weight:700;color:#9af0cf">Master Reference Ready</div>
+          <div id="refName" class="hint" style="margin:2px 0 6px;word-break:break-all"></div>
+          <button type="button" class="dangerBtn smallBtn" id="clearRef">Remove reference</button>
+        </div>
+      </div>
+      <div id="refStatus" class="status">Reference अजून निवडलेला नाही.</div>
+    </section>
+
+    <!-- STEP 2: Script Input & STEP 3-4: AI Scene Analysis / Automatic Shots -->
+    <section class="card">
+      <h2>
+        <span>2. Script Input &amp; 3. AI Video Plan</span>
+        <span id="planStatusBadge" class="badge">Waiting</span>
+      </h2>
+      <textarea id="script" placeholder="अपनी पूरी Hindi script यहाँ paste करें...
+
+उदाहरण:
+सुबह की धूप में रोहन ने अपना फोन उठाया।
+आज वह ऑनलाइन शॉपिंग करके नए कपड़े खरीदने वाला था!
+शाम को दोस्तों के साथ उसने जमकर पार्टी की और खुश हो गया।"></textarea>
+      <div class="row">
+        <div>
+          <label for="targetSecInput">Target duration (sec, 30–40)</label>
+          <input id="targetSecInput" type="number" min="10" max="90" step="1" value="35">
+        </div>
+        <div>
+          <label for="seconds">Manual shot default (sec)</label>
+          <input id="seconds" type="number" min="0.5" max="30" step="0.5" value="3">
+        </div>
+        <div>
+          <label for="motion">Default motion</label>
+          <select id="motion">
+            <option value="zoom">Zoom In</option>
+            <option value="zoomOut">Zoom Out</option>
+            <option value="panLeft">Pan Left</option>
+            <option value="panRight">Pan Right</option>
+            <option value="float">Gentle Float</option>
+            <option value="pan">Side Pan</option>
+            <option value="static">Static</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="aiBtn" id="generatePlanBtn">✨ Generate Video Plan (AI Scenes &amp; Shots)</button>
+      <button type="button" class="secondary" id="make" style="width:100%;margin-top:8px">Manual Split: Create scenes from paragraphs</button>
+      <div id="planStatus" class="status">Enter Hindi script and click <b>Generate Video Plan</b> (or use Manual Split).</div>
+      <div id="replaceConfirm" class="confirmBox">
+        <p>या project मध्ये आधीच scenes आणि images आहेत. नवीन scenes तयार केल्यास सध्याचे या project मधील shots बदलले जातील.</p>
+        <div class="row">
+          <button type="button" class="dangerBtn smallBtn" id="confirmReplace">Replace scenes</button>
+          <button type="button" class="secondary smallBtn" id="cancelReplace">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4 & 5: Automatic Shots & AI Image Generation -->
+    <section class="card">
+      <h2>
+        <span>4. Scenes, Shots &amp; 5. AI Images</span>
+        <span id="imgGenBadge" class="badge">Waiting</span>
+      </h2>
+      <div class="row">
+        <button type="button" class="aiBtn" id="genAllImagesBtn" style="margin-top:0">🎨 Generate All Images</button>
+        <button type="button" class="addBtn smallBtn" id="addScene" style="flex:0 0 115px">+ Add Scene</button>
+      </div>
+      <div class="progress"><div id="imgGenBar" class="bar"></div></div>
+      <div id="imgGenStatus" class="status">Create a video plan first, then generate images with your master character reference.</div>
+      <div id="timelineSummary" class="summaryBar">
+        <span>0 scenes • 0 shots</span>
+        <span>Total: 0.0s</span>
+      </div>
+      <div id="sceneCards">
+        <div class="emptyState">Paste script and click <b>Generate Video Plan</b> or <b>+ Add Scene</b>.</div>
+      </div>
+    </section>
+
+    <!-- STEP 6: Video Timeline & First Preview (Silent / Visual) -->
+    <section class="card">
+      <h2>
+        <span>6. Timeline &amp; Preview</span>
+        <span id="previewBadge" class="badge">Ready</span>
+      </h2>
+      <div id="previewWrap"><canvas id="canvas" width="1080" height="1920"></canvas></div>
+      <div class="previewMeta">
+        <span id="previewInfo">No shots loaded</span>
+        <span id="previewTime">0.0s / 0.0s</span>
+      </div>
+      <div class="progress"><div id="previewBar" class="bar"></div></div>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="secondary" id="prev">← मागे</button>
+        <button type="button" class="primary" id="playPreview" style="margin-top:0">▶ Preview 1 (Visual)</button>
+        <button type="button" class="secondary" id="next">पुढे →</button>
+      </div>
+      <button type="button" class="secondary smallBtn" id="autoFitDurationBtn" style="width:100%;margin-top:8px">Auto-fit shot durations to target (~35s)</button>
+      <div id="status" class="status">आधी reference image आणि script निवड.</div>
+    </section>
+
+    <!-- STEP 7: Automatic Hindi AI Voiceover -->
+    <section class="card">
+      <h2>
+        <span>7. AI Hindi Voiceover</span>
+        <span id="voBadge" class="badge">Waiting</span>
+      </h2>
+      <label for="voDirectionInput">Voice emotion / delivery direction (auto-filled by AI, editable)</label>
+      <input id="voDirectionInput" type="text" placeholder="e.g. Energetic, warm, natural Hindi storytelling with clear pauses">
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="aiBtn" id="genVoBtn" style="margin-top:0">🎙️ Generate Hindi Voiceover</button>
+      </div>
+      <div id="voStatus" class="status">No voiceover generated yet.</div>
+      <div id="voAudioWrap" style="display:none;margin-top:8px">
+        <audio id="voAudioPlayer" controls playsinline></audio>
+        <div id="voMeta" class="hint"></div>
+      </div>
+      <label class="toggleRow">
+        <input id="bgmToggle" type="checkbox">
+        <span>Enable soft background music (low volume)</span>
+      </label>
+    </section>
+
+    <!-- STEP 8: Second Preview – With Audio & Subtitles -->
+    <section class="card">
+      <h2>
+        <span>8. Final Preview (With Audio &amp; Subtitles)</span>
+        <span id="finalPrevBadge" class="badge">Waiting</span>
+      </h2>
+      <p class="hint">Watch the complete synchronized video with Hindi voiceover, smooth transitions, optional low-volume background music, and Hindi subtitles before approving.</p>
+      <div class="row" style="margin-top:10px">
+        <button type="button" class="aiBtn" id="playFinalPreviewBtn" style="margin-top:0">▶️ Play Preview 2 (With Audio)</button>
+        <button type="button" class="dangerBtn smallBtn" id="stopFinalPreviewBtn" style="flex:0 0 90px">⏹ Stop</button>
+      </div>
+      <div id="finalPrevStatus" class="status">Generate images and Hindi voiceover to unlock full Preview 2.</div>
+    </section>
+
+    <!-- STEP 9: Final Approval & Revision System -->
+    <section class="card">
+      <h2>
+        <span>9. Approval &amp; Revisions</span>
+        <span id="approvalStepBadge" class="badge">Needs Approval</span>
+      </h2>
+      <p class="hint">Final MP4 export stays locked until you explicitly approve the video below.</p>
+      <button type="button" class="okBtn" id="approveBtn">✅ Approve Final Video</button>
+      <label for="revisionInput">Request Changes (natural-language instructions)</label>
+      <textarea id="revisionInput" class="smallArea" placeholder="उदाहरण:
+- Change the character's expression in Scene 2 to surprised.
+- Generate a different pose for Scene 3 Shot 1.
+- Make the voice more energetic."></textarea>
+      <button type="button" class="secondary" id="applyRevisionBtn" style="width:100%;margin-top:8px">🔁 Apply Changes (Targeted AI Revision)</button>
+      <div id="revisionStatus" class="status"></div>
+      <div id="revHistory" class="revHistory"></div>
+    </section>
+
+    <!-- STEP 10: Final MP4 Export -->
+    <section class="card">
+      <h2>
+        <span>10. Final MP4 Export (1080×1920)</span>
+        <span id="encoderBadge" class="badge">Checking MP4…</span>
+      </h2>
+      <div class="note">Exports a genuine <b>1080×1920 (9:16) H.264 MP4</b> (watermark-free). If voiceover audio is present and your browser supports AAC `AudioEncoder`, audio is muxed right into the MP4; otherwise WebM fallback with audio or silent MP4 notice is shown honestly.</div>
+      <div id="exportSummary" class="summaryBar">
+        <span>Ready to export: 0 shots</span>
+        <span>1080×1920 MP4 • 0.0s</span>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="export" disabled>🔒 Approve Video to Export MP4</button>
+        <button type="button" class="dangerBtn" id="cancelExport" style="margin-top:10px;display:none;flex:0 0 110px">Stop</button>
+      </div>
+      <label class="toggleRow">
+        <input id="allowSilentExport" type="checkbox">
+        <span>Allow silent video export (when no voiceover or AAC encoder is unavailable)</span>
+      </label>
+      <div id="webmFallbackRow" style="display:none;margin-top:8px">
+        <button type="button" class="secondary smallBtn" id="exportWebmBtn" style="width:100%">Export WebM Fallback (.webm)</button>
+      </div>
+      <div class="progress"><div id="bar" class="bar"></div></div>
+      <div id="exportInfoNote" class="okNote" style="display:none"></div>
+      <div id="exportedWrap" class="exportedWrap">
+        <div id="exportedTitle" style="font-size:13px;font-weight:700;color:#9af0cf;margin-bottom:8px">✅ Exported MP4 Preview (1080×1920)</div>
+        <video id="exportedVideo" controls playsinline></video>
+        <a id="downloadLink" class="primary" download="my-character-short.mp4" style="display:block;text-align:center;text-decoration:none">⬇ Download MP4</a>
+      </div>
+      <p class="hint">Export होताना app उघडं ठेव.</p>
+    </section>
+  </div>
+
+  <!-- ===================== PAGE 2: MY PROJECTS DASHBOARD ===================== -->
+  <div id="pageProjects" class="page">
+    <section class="card">
+      <h2>
+        <span>My Projects</span>
+        <span id="projectCountBadge" class="badge">0 projects</span>
+      </h2>
+      <div class="row">
+        <button type="button" class="addBtn" id="dashNewProjectBtn">+ New Project</button>
+        <button type="button" class="secondary" id="dashImportBtn">Import Backup</button>
+      </div>
+      <div id="dashNewProjectForm" class="inlineForm">
+        <p>नवीन project चं नाव द्या. आधीचे सर्व projects सुरक्षित राहतील.</p>
+        <input id="dashNewProjectNameInput" type="text" placeholder="e.g. Project B" maxlength="80">
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="primary" id="dashConfirmNewProject" style="margin-top:0;padding:9px">Create Project</button>
+          <button type="button" class="secondary smallBtn" id="dashCancelNewProject">Cancel</button>
+        </div>
+      </div>
+      <div id="renameProjectForm" class="inlineForm">
+        <p id="renamePromptText">Project चं नवीन नाव द्या:</p>
+        <input id="renameProjectInput" type="text" maxlength="80">
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="primary" id="confirmRenameProject" style="margin-top:0;padding:9px">Save Name</button>
+          <button type="button" class="secondary smallBtn" id="cancelRenameProject">Cancel</button>
+        </div>
+      </div>
+      <div id="deleteProjectConfirm" class="confirmBox">
+        <p id="deleteProjectText">हा project कायमचा delete करायचा का?</p>
+        <div class="row">
+          <button type="button" class="dangerBtn smallBtn" id="confirmDeleteProject">Yes, Delete Project</button>
+          <button type="button" class="secondary smallBtn" id="cancelDeleteProject">Cancel</button>
+        </div>
+      </div>
+      <div id="projectList" class="projectList">
+        <div class="emptyState">Loading saved projects…</div>
+      </div>
+      <div id="storageDiag" class="hint" style="margin-top:12px">Storage: initializing…</div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" class="secondary smallBtn" id="testStorageBtn">Run Storage Self-Test</button>
+      </div>
+      <div id="storageTestResult" class="hint" style="margin-top:6px;white-space:pre-line"></div>
+    </section>
+  </div>
+
+  <footer>My Character Studio V7 • AI Automatic Character Video Studio • Local IndexedDB + Gemini API</footer>
+</main>
+
+<script>
+// =========================================================================
+// CORE CONSTANTS & STATE (Preserves V4/V5/V6 DB schema — 100% backward compat)
+// =========================================================================
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
+const W = 1080, H = 1920;
+const EXPORT_FPS = 24;
+const TRANSITION_SEC = 0.35;
+
+const DB_NAME = 'my_character_studio_db';
+const DB_VERSION = 2; // NEVER bump destructively — keeps V4/V5/V6 stores intact
+const LEGACY_DRAFT_STORE = 'drafts';
+const PROJECTS_STORE = 'projects';
+const META_STORE = 'meta';
+const LEGACY_DRAFT_KEY = 'current';
+const LEGACY_LS_KEYS = ['my_character_studio_v3', 'my_character_studio_v2', 'character_studio_draft'];
+
+const IDB_OPEN_TIMEOUT_MS = 4500;
+const IDB_TX_TIMEOUT_MS = 6500;
+const AI_REQUEST_TIMEOUT_MS = 65000;
+const IS_OPAQUE_ORIGIN = (location.protocol === 'file:' || location.protocol === 'content:' || location.origin === 'null');
+
+const MOTIONS = [
+  { value: 'zoom', label: 'Zoom In' },
+  { value: 'zoomOut', label: 'Zoom Out' },
+  { value: 'panLeft', label: 'Pan Left' },
+  { value: 'panRight', label: 'Pan Right' },
+  { value: 'float', label: 'Gentle Float' },
+  { value: 'pan', label: 'Side Pan' },
+  { value: 'static', label: 'Static' }
+];
+
+// Session-only API key (NEVER persisted in IDB, localStorage, backups, or console logs!)
+let geminiApiKey = '';
+
+let uidCounter = 1;
+const nextId = p => p + '_' + (uidCounter++);
+const generateProjectId = () => 'proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+
+// Active project state
+let currentProjectId = null;
+let currentProjectName = 'Project 1';
+let currentProjectCreatedAt = Date.now();
+let reference = null;      // { im, url, name, type, blob, bytes }
+let scenes = [];           // [{ id, text, visualSummary, mood, shots: [{ id, note, prompt, cameraAngle, expression, pose, background, image, duration, motion, genStatus, genError }] }]
+let flatIndex = 0;
+let voiceover = null;      // { blob, bytes, url, mimeType, duration, voiceName, direction, rms, text }
+let bgmEnabled = false;
+let approvalStatus = 'draft'; // 'draft' | 'needs_approval' | 'approved'
+let revisionHistory = [];  // [{ at, instruction, summary }]
+let aiPlanSummary = '';
+
+// Runtime state
+let previewRAF = null;
+let previewPlaying = false;
+let previewWithAudio = false;
+let activeAudioCtx = null;
+let activeAudioNodes = [];
+let exportBusy = false;
+let aiBusy = false;
+let cancelExportFlag = false;
+let activeRecorder = null;
+let activeStream = null;
+let lastExportUrl = null;
+
+// Storage state (non-deadlocking, timeout-protected from V6)
+let dbInstance = null;
+let storageAvailable = true;
+let preferArrayBufferStorage = false;
+let saveTimer = null;
+let isSavingNow = false;
+let pendingSaveAfter = false;
+let saveWaiters = [];
+let renameTargetId = null;
+let deleteTargetId = null;
+
+function clampDuration(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return 3;
+  return Math.max(0.5, Math.min(30, Math.round(n * 10) / 10));
+}
+const defaultDuration = () => clampDuration($('seconds').value);
+const defaultMotion = () => $('motion').value || 'zoom';
+const targetDuration = () => Math.max(10, Math.min(90, Number($('targetSecInput').value) || 35));
+
+function safeFileName(name) {
+  return (name || 'my-character-short').trim().toLowerCase()
+    .replace(/[^a-z0-9\u0900-\u097f]+/g, '-').replace(/^-+|-+$/g, '') || 'my-character-short';
+}
+
+function describeError(err) {
+  if (!err) return 'Unknown error';
+  return (err.name ? '[' + err.name + '] ' : '') + (err.message || String(err));
+}
+
+function withTimeout(promise, ms, label) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      const err = new Error(label + ' timed out after ' + (ms / 1000).toFixed(1) + 's.');
+      err.name = 'TimeoutError';
+      reject(err);
+    }, ms);
+    Promise.resolve(promise).then(
+      val => { if (!settled) { settled = true; clearTimeout(timer); resolve(val); } },
+      err => { if (!settled) { settled = true; clearTimeout(timer); reject(err); } }
+    );
+  });
+}
+
+function formatClock(ts) {
+  try { return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+}
+function formatDateTime(ts) {
+  try {
+    return new Date(ts).toLocaleString([], { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  } catch (e) { return ''; }
+}
+
+function setSaveStatus(state, detail) {
+  const pill = $('saveIndicator');
+  const warn = $('storageWarn');
+  pill.className = 'savePill';
+  if (state === 'saving') {
+    pill.classList.add('saving');
+    pill.textContent = detail || 'Saving...';
+  } else if (state === 'saved') {
+    pill.classList.add('saved');
+    pill.textContent = detail ? ('Saved • ' + detail) : 'Saved';
+    warn.classList.remove('show');
+    warn.textContent = '';
+  } else if (state === 'error') {
+    pill.classList.add('error');
+    pill.textContent = 'Save Failed';
+    warn.textContent = 'Save Failed: ' + (detail || 'Unknown error.') + ' — Use "Export Project Backup" to keep a safe copy.';
+    warn.classList.add('show');
+  } else {
+    pill.textContent = detail || 'Ready';
+  }
+}
+
+function updateOriginNotice() {
+  const el = $('originNotice');
+  if (!el) return;
+  if (IS_OPAQUE_ORIGIN) {
+    el.style.display = 'block';
+    el.innerHTML = '<b>Notice (' + location.protocol + '):</b> Opened from device storage. Android Chrome may restrict IndexedDB on <code>' + location.protocol + '</code> pages. Host on HTTPS (e.g. GitHub Pages) for permanent Auto-Save, or use <b>Export Project Backup</b>.';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function switchPage(page) {
+  const isProjects = page === 'projects';
+  $('pageEditor').classList.toggle('active', !isProjects);
+  $('pageProjects').classList.toggle('active', isProjects);
+  $('tabEditor').classList.toggle('active', !isProjects);
+  $('tabProjects').classList.toggle('active', isProjects);
+  $('tabEditor').setAttribute('aria-selected', String(!isProjects));
+  $('tabProjects').setAttribute('aria-selected', String(isProjects));
+  if (isProjects) {
+    refreshProjectsDashboard();
+    updateStorageDiagnostics();
+  }
+}
+
+function updateApprovalUI() {
+  const b1 = $('approvalBadge');
+  const b2 = $('approvalStepBadge');
+  const expBtn = $('export');
+  const isApproved = approvalStatus === 'approved';
+  const labelMap = { draft: 'Draft', needs_approval: 'Needs Approval', approved: 'Approved' };
+  const clsMap = { draft: 'badge', needs_approval: 'badge warn', approved: 'badge ok' };
+  b1.textContent = labelMap[approvalStatus] || 'Draft';
+  b1.className = clsMap[approvalStatus] || 'badge';
+  b2.textContent = labelMap[approvalStatus] || 'Draft';
+  b2.className = clsMap[approvalStatus] || 'badge';
+
+  if (exportBusy) return;
+  expBtn.disabled = !isApproved;
+  expBtn.textContent = isApproved ? '⬇ Export Final MP4 (1080×1920)' : '🔒 Approve Video to Export MP4';
+}
+
+function invalidateApproval(reason) {
+  if (approvalStatus === 'approved') {
+    approvalStatus = scenes.length ? 'needs_approval' : 'draft';
+    updateApprovalUI();
+    if (reason) $('revisionStatus').textContent = 'Approval reset because: ' + reason;
+  }
+}
+
+function updateWorkflowStrip() {
+  const tl = getTimeline();
+  const hasRef = !!reference;
+  const hasScript = !!($('script').value || '').trim();
+  const hasScenes = scenes.length > 0 && tl.items.length > 0;
+  const allImgs = hasScenes && tl.items.every(x => !!x.shot.image);
+  const hasVo = !!(voiceover && voiceover.blob);
+  const approved = approvalStatus === 'approved';
+
+  const steps = [
+    ['1. Ref', hasRef],
+    ['2. Script', hasScript],
+    ['3. Plan', hasScenes],
+    ['4. Images', allImgs],
+    ['5. Voiceover', hasVo],
+    ['6. Approved', approved]
+  ];
+  $('workflowStrip').innerHTML = steps.map(([label, done]) =>
+    '<span class="stepChip ' + (done ? 'done' : '') + '">' + (done ? '✓ ' : '') + label + '</span>'
+  ).join('');
+}
+
+// =========================================================================
+// DETACHED BINARY IMAGE & AUDIO HELPERS
+// =========================================================================
+async function readFileToDetachedBytes(file) {
+  if (file.arrayBuffer) return await file.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error || new Error('FileReader failed'));
+    r.readAsArrayBuffer(file);
+  });
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function base64ToArrayBuffer(b64) {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function loadImageFromBlob(blob, name, type, bytes) {
+  return new Promise((resolve, reject) => {
+    const u = URL.createObjectURL(blob);
+    const im = new Image();
+    im.onload = () => resolve({ im, url: u, name: name || 'image', type: type || blob.type || 'image/png', blob, bytes: bytes || null });
+    im.onerror = () => { URL.revokeObjectURL(u); reject(new Error('Could not decode image')); };
+    im.src = u;
+  });
+}
+
+async function loadImage(file) {
+  const mimeType = file.type || 'image/png';
+  const bytes = await readFileToDetachedBytes(file);
+  return loadImageFromBlob(new Blob([bytes], { type: mimeType }), file.name || 'image', mimeType, bytes);
+}
+
+async function ensureBytesForImage(imgObj) {
+  if (!imgObj) return null;
+  if (imgObj.bytes && imgObj.bytes.byteLength) return imgObj.bytes;
+  if (imgObj.blob) {
+    const b = await readFileToDetachedBytes(imgObj.blob);
+    imgObj.bytes = b;
+    return b;
+  }
+  return null;
+}
+
+function revokeImage(obj) {
+  if (obj && obj.url) { try { URL.revokeObjectURL(obj.url); } catch (e) {} }
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(new Error('Failed to encode blob'));
+    r.readAsDataURL(blob);
+  });
+}
+
+function dataUrlToBlob(dataUrl, fallbackType) {
+  if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.includes(',')) throw new Error('Invalid data URL');
+  const parts = dataUrl.split(',');
+  const m = parts[0].match(/:(.*?);/);
+  const mime = m ? m[1] : (fallbackType || 'application/octet-stream');
+  const ab = base64ToArrayBuffer(parts[1]);
+  return { blob: new Blob([ab], { type: mime }), bytes: ab, type: mime };
+}
+
+function pcm16ToWavBlob(pcmBuffer, sampleRate = 24000, channels = 1) {
+  const pcmBytes = new Uint8Array(pcmBuffer);
+  const wavBuffer = new ArrayBuffer(44 + pcmBytes.byteLength);
+  const view = new DataView(wavBuffer);
+  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + pcmBytes.byteLength, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, channels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * channels * 2, true);
+  view.setUint16(32, channels * 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, pcmBytes.byteLength, true);
+  new Uint8Array(wavBuffer, 44).set(pcmBytes);
+  return { blob: new Blob([wavBuffer], { type: 'audio/wav' }), bytes: wavBuffer };
+}
+
+async function analyzeAudioBlob(blob) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) throw new Error('Web Audio API unavailable to verify audio.');
+  const ac = new AC();
+  try {
+    const ab = await readFileToDetachedBytes(blob);
+    const decoded = await ac.decodeAudioData(ab.slice(0));
+    const ch0 = decoded.getChannelData(0);
+    let sumSq = 0;
+    const step = Math.max(1, Math.floor(ch0.length / 20000));
+    let count = 0;
+    for (let i = 0; i < ch0.length; i += step) {
+      sumSq += ch0[i] * ch0[i];
+      count++;
+    }
+    const rms = count ? Math.sqrt(sumSq / count) : 0;
+    return { duration: decoded.duration, sampleRate: decoded.sampleRate, channels: decoded.numberOfChannels, rms };
+  } finally {
+    try { await ac.close(); } catch (e) {}
+  }
+}
+
+// =========================================================================
+// MODULAR AI SERVICE LAYER (Gemini API — Zero Hardcoded Keys)
+// =========================================================================
+const GeminiClient = {
+  getKey() {
+    return (geminiApiKey || '').trim();
+  },
+  requireKey() {
+    const k = this.getKey();
+    if (!k) throw new Error('Please paste your Gemini API key in "AI Engine Settings" first.');
+    return k;
+  },
+  textModel() { return ($('modelTextInput').value || '').trim() || 'gemini-3.5-flash-lite'; },
+  imageModel() { return ($('modelImageInput').value || '').trim() || 'gemini-3.1-flash-image'; },
+  ttsModel() { return ($('modelTtsInput').value || '').trim() || 'gemini-3.8-flash-tts'; },
+  ttsVoice() { return ($('ttsVoiceSelect').value || '').trim() || 'Puck'; },
+
+  async generateContent(model, body, timeoutMs = AI_REQUEST_TIMEOUT_MS, maxRetries = 2) {
+    const key = this.requireKey();
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+    let lastErr = null;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': key
+          },
+          body: JSON.stringify(body),
+          signal: controller.signal
+        });
+        const text = await res.text();
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch (e) {}
+        if (!res.ok) {
+          const apiMsg = (data && data.error && data.error.message) ? data.error.message : ('HTTP ' + res.status);
+          const isTransient = res.status === 429 || res.status === 500 || res.status === 502 || res.status === 503 || res.status === 504;
+          if (isTransient && attempt < maxRetries) {
+            const ra = Number(res.headers.get('Retry-After'));
+            const waitMs = Number.isFinite(ra) && ra > 0
+              ? Math.min(ra * 1000, 10000)
+              : Math.min(1500 * Math.pow(2, attempt), 8000);
+            await new Promise(r => setTimeout(r, waitMs));
+            continue;
+          }
+          if (res.status === 429) throw new Error('API quota/rate limit reached (429): ' + apiMsg);
+          if (res.status === 401 || res.status === 403) throw new Error('Invalid or unauthorized API key (' + res.status + '): ' + apiMsg);
+          if (res.status === 404) throw new Error('Model "' + model + '" not found (404). Update model ID in AI Engine Settings. ' + apiMsg);
+          throw new Error('Gemini API error (' + res.status + '): ' + apiMsg);
+        }
+        if (!data) throw new Error('Empty response from Gemini API.');
+        return data;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          lastErr = new Error('Gemini API request timed out after ' + Math.round(timeoutMs / 1000) + 's.');
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, 1200 * (attempt + 1)));
+            continue;
+          }
+          throw lastErr;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    throw lastErr || new Error('Gemini API request failed.');
+  }
+};
+
+function extractJsonObject(rawText) {
+  let cleaned = (rawText || '').trim();
+  cleaned = cleaned.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+  try { return JSON.parse(cleaned); } catch (e) {}
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start >= 0 && end > start) {
+    return JSON.parse(cleaned.slice(start, end + 1));
+  }
+  throw new Error('AI did not return valid JSON.');
+}
+
+const ScenePlannerService = {
+  async analyzeScript(scriptText, targetSec) {
+    const prompt = [
+      'You are an expert Hindi short-video director and storyboard planner for vertical 9:16 Reels/Shorts.',
+      'Analyze the complete Hindi script below and split it into logical scenes with DYNAMIC shot counts (do NOT use a fixed number of shots per scene: simple beats get 1 shot, multi-action beats get 2-3 shots, complex scenes get more).',
+      'Preserve the EXACT Hindi narration text across scenes without silently deleting any spoken words.',
+      'Target total duration: approximately ' + targetSec + ' seconds (ideal range 30-40 seconds). Distribute durations thoughtfully across shots.',
+      'Choose motion values strictly from: ["zoom","zoomOut","panLeft","panRight","float","pan","static"].',
+      'Return ONLY valid JSON matching this schema:',
+      '{',
+      '  "summary": "Brief 1-sentence story summary",',
+      '  "voiceDirection": "Specific Hindi TTS tone/emotion/pacing direction based on the script",',
+      '  "scenes": [',
+      '    {',
+      '      "caption": "Exact Hindi caption/narration for this scene",',
+      '      "mood": "energetic|emotional|serious|calm|humorous",',
+      '      "visualSummary": "Overall scene environment and visual idea",',
+      '      "shots": [',
+      '        {',
+      '          "description": "Short English label for the shot",',
+      '          "pose": "Character pose",',
+      '          "expression": "Facial expression",',
+      '          "action": "Action occurring",',
+      '          "background": "Specific environment/background",',
+      '          "cameraAngle": "Camera framing e.g. medium shot, close-up, wide shot",',
+      '          "imagePrompt": "Rich vertical 9:16 visual prompt keeping the exact master reference character identity, face, hairstyle, outfit (unless scene requires change), style, lighting, environment",',
+      '          "durationSec": 3.0,',
+      '          "motion": "zoom"',
+      '        }',
+      '      ]',
+      '    }',
+      '  ]',
+      '}',
+      '',
+      'HINDI SCRIPT:',
+      scriptText
+    ].join('\n');
+
+    const parts = [{ text: prompt }];
+    if (reference) {
+      const refBytes = await ensureBytesForImage(reference);
+      if (refBytes) {
+        parts.push({
+          inlineData: {
+            mimeType: reference.type || 'image/png',
+            data: arrayBufferToBase64(refBytes)
+          }
+        });
+      }
+    }
+
+    const res = await GeminiClient.generateContent(GeminiClient.textModel(), {
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        temperature: 0.4,
+        responseMimeType: 'application/json'
+      }
+    });
+
+    const outText = res.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    const parsed = extractJsonObject(outText);
+    if (!parsed || !Array.isArray(parsed.scenes) || !parsed.scenes.length) {
+      throw new Error('AI returned no scenes. Try rephrasing the script or switching model ID.');
+    }
+    return parsed;
+  }
+};
+
+const ImageGenService = {
+  async generateShotImage(shot, scene) {
+    if (!reference) {
+      throw new Error('Upload a Master Character Reference photo first (Step 1).');
+    }
+    const refBytes = await ensureBytesForImage(reference);
+    if (!refBytes) throw new Error('Could not read Master Character Reference bytes.');
+
+    const fullPrompt = [
+      'Generate ONE high-quality vertical 9:16 illustration/image for a short video frame.',
+      'CRITICAL CHARACTER CONSISTENCY: Strictly preserve the exact same character identity, face, facial features, hairstyle, proportions, and visual art style from the attached master reference image. Keep the same clothes unless the scene explicitly requires a change.',
+      'Do NOT include any text, captions, speech bubbles, logos, or watermarks in the image.',
+      'Scene context: ' + (scene.visualSummary || scene.text || ''),
+      'Shot description: ' + (shot.note || ''),
+      'Pose: ' + (shot.pose || 'natural'),
+      'Facial expression: ' + (shot.expression || 'expressive'),
+      'Action: ' + (shot.action || ''),
+      'Background / environment: ' + (shot.background || ''),
+      'Camera angle: ' + (shot.cameraAngle || 'medium vertical shot'),
+      'Detailed visual prompt: ' + (shot.prompt || shot.note || scene.text || '')
+    ].join('\n');
+
+    const body = {
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: fullPrompt },
+          {
+            inlineData: {
+              mimeType: reference.type || 'image/png',
+              data: arrayBufferToBase64(refBytes)
+            }
+          }
+        ]
+      }],
+      generationConfig: {
+        responseModalities: ['IMAGE'],
+        imageConfig: { aspectRatio: '9:16' }
+      }
+    };
+
+    const res = await GeminiClient.generateContent(GeminiClient.imageModel(), body, 90000);
+    const parts = res.candidates?.[0]?.content?.parts || [];
+    const imgPart = parts.find(p => p.inlineData && p.inlineData.data);
+    if (!imgPart) {
+      const textHint = parts.map(p => p.text || '').join(' ').trim();
+      const reason = res.candidates?.[0]?.finishReason || '';
+      throw new Error('Model did not return an image. ' + (reason ? ('Finish reason: ' + reason + '. ') : '') + (textHint ? textHint.slice(0, 180) : ''));
+    }
+
+    const mime = imgPart.inlineData.mimeType || 'image/png';
+    const bytes = base64ToArrayBuffer(imgPart.inlineData.data);
+    const blob = new Blob([bytes], { type: mime });
+    const ext = mime.includes('jpeg') ? 'jpg' : (mime.includes('webp') ? 'webp' : 'png');
+    return await loadImageFromBlob(blob, 'ai_' + shot.id + '.' + ext, mime, bytes);
+  }
+};
+
+const VoiceoverService = {
+  async generateHindiVoiceover(scriptText, direction) {
+    const cleanScript = (scriptText || '').trim();
+    if (!cleanScript) throw new Error('Paste your Hindi script first.');
+
+    const styleDir = (direction || 'Warm, expressive, natural Hindi storytelling with appropriate pauses and emphasis.').trim();
+    // Gemini 3.8 TTS treats `text` strictly as a verbatim transcript; keep delivery directions in speech_metadata.style.
+    const body = {
+      contents: [{
+        role: 'user',
+        parts: [{
+          text: cleanScript,
+          speech_metadata: { style: styleDir }
+        }]
+      }],
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: GeminiClient.ttsVoice() }
+          }
+        }
+      }
+    };
+
+    const res = await GeminiClient.generateContent(GeminiClient.ttsModel(), body, 90000);
+    const parts = res.candidates?.[0]?.content?.parts || [];
+    const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+    if (!audioPart) {
+      const reason = res.candidates?.[0]?.finishReason || '';
+      throw new Error('TTS model did not return audio data. ' + (reason ? ('Reason: ' + reason) : 'Check model ID in AI Engine Settings.'));
+    }
+
+    const mime = (audioPart.inlineData.mimeType || 'audio/L16').toLowerCase();
+    const rawBuf = base64ToArrayBuffer(audioPart.inlineData.data);
+    let finalBlob, finalBytes, finalMime;
+
+    if (mime.includes('l16') || mime.includes('pcm')) {
+      const rateMatch = mime.match(/rate=(\d+)/);
+      const rate = rateMatch ? Number(rateMatch[1]) : 24000;
+      const wav = pcm16ToWavBlob(rawBuf, rate, 1);
+      finalBlob = wav.blob;
+      finalBytes = wav.bytes;
+      finalMime = 'audio/wav';
+    } else {
+      finalMime = mime;
+      finalBytes = rawBuf;
+      finalBlob = new Blob([rawBuf], { type: mime });
+    }
+
+    const stats = await analyzeAudioBlob(finalBlob);
+    if (!stats.duration || stats.duration < 0.3 || stats.rms < 0.001) {
+      throw new Error('Generated audio appears silent or invalid (duration=' + (stats.duration || 0).toFixed(2) + 's, rms=' + (stats.rms || 0).toFixed(5) + ').');
+    }
+
+    const url = URL.createObjectURL(finalBlob);
+    return {
+      blob: finalBlob,
+      bytes: finalBytes,
+      url,
+      mimeType: finalMime,
+      duration: Math.round(stats.duration * 100) / 100,
+      rms: stats.rms,
+      voiceName: GeminiClient.ttsVoice(),
+      direction: direction || '',
+      text: cleanScript
+    };
+  }
+};
+
+const RevisionService = {
+  async planRevision(instruction) {
+    const compactState = {
+      voiceDirection: $('voDirectionInput').value || '',
+      scenes: scenes.map((sc, si) => ({
+        sceneIndex: si,
+        sceneNumber: si + 1,
+        caption: sc.text,
+        visualSummary: sc.visualSummary || '',
+        shots: sc.shots.map((sh, shi) => ({
+          shotIndex: shi,
+          shotNumber: shi + 1,
+          description: sh.note || '',
+          pose: sh.pose || '',
+          expression: sh.expression || '',
+          action: sh.action || '',
+          background: sh.background || '',
+          cameraAngle: sh.cameraAngle || '',
+          motion: sh.motion,
+          duration: sh.duration
+        }))
+      }))
+    };
+
+    const prompt = [
+      'You are an AI video revision coordinator.',
+      'Given the current project plan and the user\'s revision instruction, decide ONLY the minimal targeted changes needed. Do NOT regenerate unaffected scenes or shots.',
+      'Return ONLY valid JSON matching:',
+      '{',
+      '  "summary": "What will be updated",',
+      '  "regenerateVoiceover": false,',
+      '  "newVoiceDirection": "",',
+      '  "shotUpdates": [',
+      '    {',
+      '      "sceneIndex": 0,',
+      '      "shotIndex": 0,',
+      '      "regenerateImage": true,',
+      '      "pose": "",',
+      '      "expression": "",',
+      '      "action": "",',
+      '      "background": "",',
+      '      "cameraAngle": "",',
+      '      "imagePrompt": "",',
+      '      "motion": "",',
+      '      "duration": null',
+      '    }',
+      '  ],',
+      '  "captionUpdates": [ { "sceneIndex": 0, "caption": "" } ]',
+      '}',
+      '',
+      'CURRENT PLAN:',
+      JSON.stringify(compactState),
+      '',
+      'USER INSTRUCTION:',
+      instruction
+    ].join('\n');
+
+    const res = await GeminiClient.generateContent(GeminiClient.textModel(), {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.25, responseMimeType: 'application/json' }
+    });
+    const outText = res.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    return extractJsonObject(outText);
+  }
+};
+
+// =========================================================================
+// INDEXEDDB MULTI-PROJECT STORAGE (Preserves V4/V5/V6 + Timeout-Protected)
+// =========================================================================
+function openDB() {
+  if (dbInstance) return Promise.resolve(dbInstance);
+  if (typeof indexedDB === 'undefined' || !indexedDB) {
+    return Promise.reject(new Error('IndexedDB is not supported in this browser.'));
+  }
+  const p = new Promise((resolve, reject) => {
+    let req;
+    try { req = indexedDB.open(DB_NAME, DB_VERSION); } catch (e) { reject(e); return; }
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(LEGACY_DRAFT_STORE)) db.createObjectStore(LEGACY_DRAFT_STORE);
+      if (!db.objectStoreNames.contains(PROJECTS_STORE)) db.createObjectStore(PROJECTS_STORE, { keyPath: 'id' });
+      if (!db.objectStoreNames.contains(META_STORE)) db.createObjectStore(META_STORE);
+    };
+    req.onsuccess = e => {
+      const db = e.target.result;
+      db.onclose = () => { if (dbInstance === db) dbInstance = null; };
+      db.onversionchange = () => { try { db.close(); } catch (err) {} if (dbInstance === db) dbInstance = null; };
+      if (!db.objectStoreNames.contains(PROJECTS_STORE) || !db.objectStoreNames.contains(META_STORE)) {
+        try { db.close(); } catch (err) {}
+        reject(new Error('IndexedDB schema missing required stores.'));
+        return;
+      }
+      dbInstance = db;
+      resolve(db);
+    };
+    req.onerror = () => reject(req.error || new Error('Failed to open IndexedDB.'));
+    req.onblocked = () => reject(new Error('IndexedDB blocked by another open tab. Close duplicate tabs.'));
+  });
+  return withTimeout(p, IDB_OPEN_TIMEOUT_MS, 'Opening IndexedDB');
+}
+
+async function idbGet(storeName, key) {
+  const db = await openDB();
+  return withTimeout(new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).get(key);
+    req.onsuccess = () => resolve(req.result !== undefined ? req.result : null);
+    req.onerror = () => reject(req.error || new Error('Read failed'));
+  }), IDB_TX_TIMEOUT_MS, 'Reading ' + storeName);
+}
+
+async function idbGetAll(storeName) {
+  const db = await openDB();
+  return withTimeout(new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+    req.onerror = () => reject(req.error || new Error('Read all failed'));
+  }), IDB_TX_TIMEOUT_MS, 'Listing ' + storeName);
+}
+
+async function idbPut(storeName, value, key) {
+  const db = await openDB();
+  return withTimeout(new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
+    let reqErr = null;
+    const req = key !== undefined ? store.put(value, key) : store.put(value);
+    req.onerror = () => { reqErr = req.error || new Error('Write error'); };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(reqErr || tx.error || new Error('Transaction failed'));
+    tx.onabort = () => reject(reqErr || tx.error || new Error('Transaction aborted'));
+  }), IDB_TX_TIMEOUT_MS, 'Writing ' + storeName);
+}
+
+async function idbPutAtomicProjectAndActive(record) {
+  const db = await openDB();
+  return withTimeout(new Promise((resolve, reject) => {
+    const tx = db.transaction([PROJECTS_STORE, META_STORE], 'readwrite');
+    let reqErr = null;
+    tx.objectStore(PROJECTS_STORE).put(record).onerror = e => { reqErr = e.target.error || new Error('Project write error'); };
+    tx.objectStore(META_STORE).put(record.id, 'activeProjectId').onerror = e => { reqErr = e.target.error || new Error('Meta write error'); };
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(reqErr || tx.error || new Error('Transaction failed'));
+    tx.onabort = () => reject(reqErr || tx.error || new Error('Transaction aborted (storage may be full)'));
+  }), IDB_TX_TIMEOUT_MS, 'Committing project to IndexedDB');
+}
+
+async function idbDelete(storeName, key) {
+  const db = await openDB();
+  return withTimeout(new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('Delete failed'));
+    tx.onabort = () => reject(tx.error || new Error('Delete aborted'));
+  }), IDB_TX_TIMEOUT_MS, 'Deleting from ' + storeName);
+}
+
+async function serializeImageForIDB(imgObj, useArrayBuffer) {
+  if (!imgObj) return null;
+  const type = imgObj.type || (imgObj.blob && imgObj.blob.type) || 'image/png';
+  const name = imgObj.name || 'image';
+  if (useArrayBuffer) {
+    const bytes = await ensureBytesForImage(imgObj);
+    return bytes ? { name, type, bytes } : null;
+  }
+  if (imgObj.blob) return { name, type, blob: imgObj.blob };
+  const bytes = await ensureBytesForImage(imgObj);
+  return bytes ? { name, type, blob: new Blob([bytes], { type }) } : null;
+}
+
+async function serializeVoiceoverForIDB(vo, useArrayBuffer) {
+  if (!vo) return null;
+  const meta = {
+    mimeType: vo.mimeType || 'audio/wav',
+    duration: vo.duration || 0,
+    rms: vo.rms || 0,
+    voiceName: vo.voiceName || '',
+    direction: vo.direction || '',
+    text: vo.text || ''
+  };
+  if (useArrayBuffer) {
+    const bytes = vo.bytes || (vo.blob ? await readFileToDetachedBytes(vo.blob) : null);
+    return bytes ? { ...meta, bytes } : null;
+  }
+  return vo.blob ? { ...meta, blob: vo.blob } : null;
+}
+
+async function buildProjectRecord(useArrayBuffer) {
+  const now = Date.now();
+  const refSer = await serializeImageForIDB(reference, useArrayBuffer);
+  const scenesSer = [];
+  for (const sc of scenes) {
+    const shotsSer = [];
+    for (const sh of sc.shots) {
+      shotsSer.push({
+        id: sh.id,
+        note: sh.note || '',
+        prompt: sh.prompt || '',
+        pose: sh.pose || '',
+        expression: sh.expression || '',
+        action: sh.action || '',
+        background: sh.background || '',
+        cameraAngle: sh.cameraAngle || '',
+        duration: clampDuration(sh.duration),
+        motion: sh.motion || 'zoom',
+        genStatus: sh.genStatus || (sh.image ? 'completed' : 'waiting'),
+        image: await serializeImageForIDB(sh.image, useArrayBuffer)
+      });
+    }
+    scenesSer.push({
+      id: sc.id,
+      text: sc.text || '',
+      visualSummary: sc.visualSummary || '',
+      mood: sc.mood || '',
+      shots: shotsSer
+    });
+  }
+  return {
+    id: currentProjectId,
+    name: currentProjectName || 'Untitled Project',
+    version: 7,
+    createdAt: currentProjectCreatedAt || now,
+    updatedAt: now,
+    uidCounter,
+    flatIndex,
+    aiPlanSummary,
+    bgmEnabled: !!bgmEnabled,
+    approvalStatus,
+    revisionHistory: revisionHistory.slice(-25),
+    settings: {
+      script: $('script').value || '',
+      seconds: defaultDuration(),
+      motion: defaultMotion(),
+      targetSec: targetDuration(),
+      voDirection: $('voDirectionInput').value || ''
+    },
+    reference: refSer,
+    voiceover: await serializeVoiceoverForIDB(voiceover, useArrayBuffer),
+    scenes: scenesSer
+  };
+}
+
+async function runSingleSaveAttempt() {
+  if (!currentProjectId) currentProjectId = generateProjectId();
+  if (!storageAvailable) {
+    setSaveStatus('error', 'IndexedDB unavailable on ' + location.protocol);
+    return false;
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      setSaveStatus('saving', 'Saving (1/3: opening DB)…');
+      await openDB();
+      setSaveStatus('saving', 'Saving (2/3: packing data)…');
+      const record = await withTimeout(buildProjectRecord(preferArrayBufferStorage), 7000, 'Packing project');
+      setSaveStatus('saving', 'Saving (3/3: committing)…');
+      await idbPutAtomicProjectAndActive(record);
+      const clock = formatClock(record.updatedAt);
+      $('draftMeta').textContent = 'Saved ' + clock;
+      $('activeProjectName').textContent = record.name;
+      setSaveStatus('saved', clock);
+      refreshProjectsDashboard().catch(() => {});
+      return true;
+    } catch (err) {
+      const name = err && err.name ? err.name : '';
+      if (attempt === 0 && (name === 'InvalidStateError' || name === 'TimeoutError')) {
+        dbInstance = null;
+        if (name === 'TimeoutError') preferArrayBufferStorage = true;
+        continue;
+      }
+      if (attempt === 0 && !preferArrayBufferStorage && (name === 'DataCloneError' || name === 'NotFoundError' || name === 'NotReadableError')) {
+        preferArrayBufferStorage = true;
+        continue;
+      }
+      setSaveStatus('error', name === 'QuotaExceededError' ? 'Storage quota exceeded. Delete unused projects.' : describeError(err));
+      return false;
+    }
+  }
+  return false;
+}
+
+function enqueueSave() {
+  return new Promise(resolve => {
+    saveWaiters.push(resolve);
+    if (isSavingNow) { pendingSaveAfter = true; return; }
+    (async () => {
+      isSavingNow = true;
+      let lastOk = false;
+      try {
+        do { pendingSaveAfter = false; lastOk = await runSingleSaveAttempt(); } while (pendingSaveAfter);
+      } catch (u) {
+        setSaveStatus('error', describeError(u));
+        lastOk = false;
+      } finally {
+        isSavingNow = false;
+        saveWaiters.splice(0, saveWaiters.length).forEach(fn => fn(lastOk));
+      }
+    })();
+  });
+}
+
+function saveCurrentProjectNow() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  return enqueueSave();
+}
+function scheduleAutoSave(immediate) {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  if (immediate) return enqueueSave();
+  setSaveStatus('saving', 'Saving...');
+  saveTimer = setTimeout(() => { saveTimer = null; enqueueSave(); }, 400);
+}
+async function flushPendingSave() {
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  if (currentProjectId && storageAvailable) return await enqueueSave();
+  return false;
+}
+
+async function decodeStoredImage(raw) {
+  if (!raw) return null;
+  const name = raw.name || 'image';
+  const type = raw.type || 'image/png';
+  if (raw.blob) {
+    let bytes = null;
+    try { bytes = await readFileToDetachedBytes(raw.blob); } catch (e) {}
+    return await loadImageFromBlob(bytes ? new Blob([bytes], { type: raw.blob.type || type }) : raw.blob, name, raw.blob.type || type, bytes);
+  }
+  if (raw.bytes) {
+    const ab = raw.bytes instanceof ArrayBuffer ? raw.bytes : raw.bytes.buffer.slice(raw.bytes.byteOffset, raw.bytes.byteOffset + raw.bytes.byteLength);
+    return await loadImageFromBlob(new Blob([ab], { type }), name, type, ab);
+  }
+  if (raw.dataUrl) {
+    const conv = dataUrlToBlob(raw.dataUrl, type);
+    return await loadImageFromBlob(conv.blob, name, conv.type, conv.bytes);
+  }
+  return null;
+}
+
+async function decodeStoredVoiceover(raw) {
+  if (!raw) return null;
+  const mime = raw.mimeType || 'audio/wav';
+  let blob = null, bytes = null;
+  if (raw.blob) {
+    blob = raw.blob;
+    try { bytes = await readFileToDetachedBytes(raw.blob); } catch (e) {}
+  } else if (raw.bytes) {
+    bytes = raw.bytes instanceof ArrayBuffer ? raw.bytes : raw.bytes.buffer.slice(raw.bytes.byteOffset, raw.bytes.byteOffset + raw.bytes.byteLength);
+    blob = new Blob([bytes], { type: mime });
+  } else if (raw.dataUrl) {
+    const conv = dataUrlToBlob(raw.dataUrl, mime);
+    blob = conv.blob; bytes = conv.bytes;
+  }
+  if (!blob) return null;
+  return {
+    blob, bytes,
+    url: URL.createObjectURL(blob),
+    mimeType: mime,
+    duration: raw.duration || 0,
+    rms: raw.rms || 0,
+    voiceName: raw.voiceName || '',
+    direction: raw.direction || '',
+    text: raw.text || ''
+  };
+}
+
+function clearInMemoryMedia() {
+  revokeImage(reference); reference = null;
+  if (voiceover && voiceover.url) revokeImage(voiceover);
+  voiceover = null;
+  scenes.forEach(sc => sc.shots.forEach(sh => revokeImage(sh.image)));
+  scenes = [];
+}
+
+function updateVoiceoverUI() {
+  const wrap = $('voAudioWrap');
+  const badge = $('voBadge');
+  if (voiceover && voiceover.url) {
+    wrap.style.display = 'block';
+    $('voAudioPlayer').src = voiceover.url;
+    $('voMeta').textContent = 'Voice: ' + (voiceover.voiceName || 'AI') + ' • Duration: ' + (voiceover.duration || 0).toFixed(1) + 's • Verified audio level (RMS ' + (voiceover.rms || 0).toFixed(3) + ')';
+    badge.className = 'badge ok';
+    badge.textContent = 'Completed (' + (voiceover.duration || 0).toFixed(1) + 's)';
+    $('finalPrevBadge').className = 'badge ok';
+    $('finalPrevBadge').textContent = 'Ready';
+  } else {
+    wrap.style.display = 'none';
+    $('voAudioPlayer').removeAttribute('src');
+    badge.className = 'badge';
+    badge.textContent = 'Waiting';
+    $('finalPrevBadge').className = 'badge';
+    $('finalPrevBadge').textContent = 'Waiting';
+  }
+}
+
+function renderRevisionHistory() {
+  const el = $('revHistory');
+  el.innerHTML = '';
+  if (!revisionHistory.length) return;
+  revisionHistory.slice().reverse().forEach(r => {
+    const d = document.createElement('div');
+    d.className = 'revItem';
+    d.textContent = formatClock(r.at) + ' — ' + r.instruction + (r.summary ? (' → ' + r.summary) : '');
+    el.appendChild(d);
+  });
+}
+
+async function loadProjectIntoUI(record, statusMessage) {
+  stopPreview();
+  clearInMemoryMedia();
+
+  currentProjectId = record.id || generateProjectId();
+  currentProjectName = record.name || 'Untitled Project';
+  currentProjectCreatedAt = record.createdAt || Date.now();
+  aiPlanSummary = record.aiPlanSummary || '';
+  bgmEnabled = !!record.bgmEnabled;
+  approvalStatus = record.approvalStatus || 'draft';
+  revisionHistory = Array.isArray(record.revisionHistory) ? record.revisionHistory : [];
+  $('activeProjectName').textContent = currentProjectName;
+  $('bgmToggle').checked = bgmEnabled;
+
+  if (record.settings) {
+    $('script').value = typeof record.settings.script === 'string' ? record.settings.script : '';
+    $('seconds').value = record.settings.seconds ? clampDuration(record.settings.seconds) : 3;
+    $('motion').value = record.settings.motion || 'zoom';
+    if (record.settings.targetSec) $('targetSecInput').value = record.settings.targetSec;
+    if (record.settings.voDirection) $('voDirectionInput').value = record.settings.voDirection;
+  } else {
+    $('script').value = typeof record.script === 'string' ? record.script : '';
+    $('voDirectionInput').value = '';
+  }
+
+  uidCounter = (typeof record.uidCounter === 'number' && record.uidCounter > 0) ? record.uidCounter : 1;
+
+  if (record.reference) {
+    try {
+      reference = await decodeStoredImage(record.reference);
+      if (reference) {
+        $('refThumb').src = reference.url;
+        $('refName').textContent = reference.name;
+        $('refBox').style.display = 'flex';
+        $('refStatus').textContent = 'Master reference restored.';
+      }
+    } catch (e) { $('refBox').style.display = 'none'; }
+  } else {
+    $('refBox').style.display = 'none';
+    $('refInput').value = '';
+    $('refStatus').textContent = 'Reference अजून निवडलेला नाही.';
+  }
+
+  if (record.voiceover) {
+    try { voiceover = await decodeStoredVoiceover(record.voiceover); } catch (e) { voiceover = null; }
+  }
+
+  const rawScenes = Array.isArray(record.scenes) ? record.scenes : [];
+  let maxIdNum = uidCounter;
+  const trackUid = id => { const m = typeof id === 'string' && id.match(/(\d+)$/); if (m) maxIdNum = Math.max(maxIdNum, Number(m[1]) + 1); };
+
+  for (const rsc of rawScenes) {
+    const scId = rsc.id || nextId('scene');
+    trackUid(scId);
+    const restoredShots = [];
+    const rawShots = Array.isArray(rsc.shots) ? rsc.shots : [];
+    if (!rawShots.length && rsc.image) rawShots.push({ id: nextId('shot'), note: '', duration: defaultDuration(), motion: defaultMotion(), image: rsc.image });
+    for (const rsh of rawShots) {
+      const shId = rsh.id || nextId('shot');
+      trackUid(shId);
+      let loadedImg = null;
+      if (rsh.image) { try { loadedImg = await decodeStoredImage(rsh.image); } catch (e) {} }
+      restoredShots.push({
+        id: shId,
+        note: rsh.note || '',
+        prompt: rsh.prompt || '',
+        pose: rsh.pose || '',
+        expression: rsh.expression || '',
+        action: rsh.action || '',
+        background: rsh.background || '',
+        cameraAngle: rsh.cameraAngle || '',
+        duration: clampDuration(rsh.duration),
+        motion: MOTIONS.some(m => m.value === rsh.motion) ? rsh.motion : 'zoom',
+        genStatus: loadedImg ? 'completed' : (rsh.genStatus === 'failed' ? 'failed' : 'waiting'),
+        genError: '',
+        image: loadedImg
+      });
+    }
+    scenes.push({ id: scId, text: rsc.text || '', visualSummary: rsc.visualSummary || '', mood: rsc.mood || '', shots: restoredShots });
+  }
+  uidCounter = maxIdNum;
+  flatIndex = Number.isInteger(record.flatIndex) ? Math.max(0, record.flatIndex) : 0;
+
+  $('exportedWrap').classList.remove('show');
+  $('bar').style.width = '0%';
+  updateVoiceoverUI();
+  updateApprovalUI();
+  renderRevisionHistory();
+  renderScenes();
+  renderCurrentPreview(0);
+  updateWorkflowStrip();
+  if (statusMessage) $('status').textContent = statusMessage;
+}
+
+async function refreshProjectsDashboard() {
+  const listEl = $('projectList');
+  if (!storageAvailable) {
+    listEl.innerHTML = '<div class="emptyState">IndexedDB unavailable. Use Export/Import Project Backup.</div>';
+    $('projectCountBadge').textContent = 'Offline memory';
+    $('navProjectCount').textContent = '0';
+    return;
+  }
+  let projects = [];
+  try { projects = await idbGetAll(PROJECTS_STORE); } catch (e) {
+    listEl.innerHTML = '<div class="emptyState">Could not read saved projects: ' + describeError(e) + '</div>';
+    return;
+  }
+  projects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  $('projectCountBadge').textContent = projects.length + (projects.length === 1 ? ' project' : ' projects');
+  $('navProjectCount').textContent = String(projects.length);
+  listEl.innerHTML = '';
+  if (!projects.length) { listEl.innerHTML = '<div class="emptyState">No saved projects yet.</div>'; return; }
+
+  projects.forEach(proj => {
+    const isActive = proj.id === currentProjectId;
+    const scCount = Array.isArray(proj.scenes) ? proj.scenes.length : 0;
+    const shCount = Array.isArray(proj.scenes) ? proj.scenes.reduce((a, s) => a + (Array.isArray(s.shots) ? s.shots.length : 0), 0) : 0;
+    const card = document.createElement('div');
+    card.className = 'projectCard' + (isActive ? ' active' : '');
+    const top = document.createElement('div');
+    top.className = 'projectTop';
+    const info = document.createElement('div');
+    const nameEl = document.createElement('div'); nameEl.className = 'projectName'; nameEl.textContent = proj.name || 'Untitled Project';
+    const metaEl = document.createElement('div'); metaEl.className = 'projectMeta';
+    metaEl.textContent = scCount + ' scenes • ' + shCount + ' shots • Updated: ' + formatDateTime(proj.updatedAt || proj.createdAt || Date.now());
+    info.append(nameEl, metaEl);
+    const badge = document.createElement('span'); badge.className = isActive ? 'badge ok' : 'badge'; badge.textContent = isActive ? 'Active' : 'Saved';
+    top.append(info, badge);
+
+    const actions = document.createElement('div'); actions.className = 'projectActions';
+    const openBtn = document.createElement('button'); openBtn.type = 'button'; openBtn.className = isActive ? 'secondary smallBtn' : 'addBtn smallBtn';
+    openBtn.textContent = isActive ? 'Open Editor' : 'Open Project';
+    openBtn.onclick = async () => {
+      if (isActive) { switchPage('editor'); return; }
+      await flushPendingSave();
+      const fresh = await idbGet(PROJECTS_STORE, proj.id);
+      if (!fresh) return;
+      await idbPut(META_STORE, fresh.id, 'activeProjectId');
+      await loadProjectIntoUI(fresh, 'Opened project: ' + fresh.name);
+      await refreshProjectsDashboard();
+      switchPage('editor');
+    };
+    const renBtn = document.createElement('button'); renBtn.type = 'button'; renBtn.className = 'secondary smallBtn'; renBtn.textContent = 'Rename Project';
+    renBtn.onclick = () => {
+      renameTargetId = proj.id;
+      $('renamePromptText').textContent = '"' + (proj.name || 'Untitled Project') + '" चं नवीन नाव द्या:';
+      $('renameProjectInput').value = proj.name || '';
+      $('renameProjectForm').classList.add('show'); $('dashNewProjectForm').classList.remove('show'); $('deleteProjectConfirm').classList.remove('show');
+    };
+    const dupBtn = document.createElement('button'); dupBtn.type = 'button'; dupBtn.className = 'secondary smallBtn'; dupBtn.textContent = 'Duplicate Project';
+    dupBtn.onclick = async () => {
+      await flushPendingSave();
+      const src = await idbGet(PROJECTS_STORE, proj.id); if (!src) return;
+      const now = Date.now();
+      await idbPut(PROJECTS_STORE, { ...src, id: generateProjectId(), name: (src.name || 'Untitled') + ' (Copy)', createdAt: now, updatedAt: now });
+      await refreshProjectsDashboard();
+    };
+    const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'dangerBtn smallBtn'; delBtn.textContent = 'Delete Project';
+    delBtn.onclick = () => {
+      deleteTargetId = proj.id;
+      $('deleteProjectText').textContent = '"' + (proj.name || 'Untitled Project') + '" delete करायचा का?';
+      $('deleteProjectConfirm').classList.add('show'); $('dashNewProjectForm').classList.remove('show'); $('renameProjectForm').classList.remove('show');
+    };
+    actions.append(openBtn, renBtn, dupBtn, delBtn);
+    card.append(top, actions);
+    listEl.appendChild(card);
+  });
+}
+
+async function initStorageAndMigrate() {
+  try {
+    await openDB();
+    storageAvailable = true;
+  } catch (err) {
+    storageAvailable = false;
+    currentProjectId = generateProjectId();
+    currentProjectName = 'Project 1';
+    $('activeProjectName').textContent = currentProjectName;
+    setSaveStatus('error', describeError(err));
+    await refreshProjectsDashboard();
+    updateStorageDiagnostics();
+    updateSummaryAndPreviewUI();
+    drawFrame(null, 0);
+    return;
+  }
+  try {
+    const v4Migrated = await idbGet(META_STORE, 'v4Migrated');
+    if (!v4Migrated) {
+      const legacyDraft = await idbGet(LEGACY_DRAFT_STORE, LEGACY_DRAFT_KEY);
+      if (legacyDraft && (Array.isArray(legacyDraft.scenes) || legacyDraft.reference || (legacyDraft.settings && legacyDraft.settings.script))) {
+        const migId = 'proj_v4_migrated';
+        if (!(await idbGet(PROJECTS_STORE, migId))) {
+          const now = Date.now();
+          await idbPut(PROJECTS_STORE, {
+            id: migId, name: 'My V4 Project', version: 7, createdAt: legacyDraft.savedAt || now, updatedAt: legacyDraft.savedAt || now,
+            uidCounter: legacyDraft.uidCounter || 1, flatIndex: legacyDraft.flatIndex || 0,
+            settings: legacyDraft.settings || { script: '', seconds: 3, motion: 'zoom' },
+            reference: legacyDraft.reference || null, scenes: Array.isArray(legacyDraft.scenes) ? legacyDraft.scenes : []
+          });
+        }
+        await idbPut(META_STORE, migId, 'activeProjectId');
+      }
+      await idbPut(META_STORE, true, 'v4Migrated');
+    }
+
+    let projects = await idbGetAll(PROJECTS_STORE);
+    if (!projects.length) {
+      const now = Date.now();
+      const first = { id: generateProjectId(), name: 'Project 1', version: 7, createdAt: now, updatedAt: now, uidCounter: 1, flatIndex: 0, settings: { script: '', seconds: 3, motion: 'zoom' }, reference: null, scenes: [] };
+      await idbPut(PROJECTS_STORE, first);
+      await idbPut(META_STORE, first.id, 'activeProjectId');
+      projects = [first];
+    }
+    const activeId = await idbGet(META_STORE, 'activeProjectId');
+    let toOpen = activeId ? projects.find(p => p.id === activeId) : null;
+    if (!toOpen) {
+      projects.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      toOpen = projects[0];
+      await idbPut(META_STORE, toOpen.id, 'activeProjectId');
+    }
+    await loadProjectIntoUI(toOpen, 'Restored "' + toOpen.name + '".');
+    setSaveStatus('saved', formatClock(toOpen.updatedAt || Date.now()));
+    $('draftMeta').textContent = 'Restored ' + formatClock(toOpen.updatedAt || Date.now());
+    await refreshProjectsDashboard();
+    updateStorageDiagnostics();
+  } catch (err) {
+    setSaveStatus('error', describeError(err));
+  }
+}
+
+async function updateStorageDiagnostics() {
+  const el = $('storageDiag'); if (!el) return;
+  let msg = 'Origin: ' + location.protocol + ' • DB: ' + (storageAvailable ? ('Connected (' + DB_NAME + ' v' + DB_VERSION + ')') : 'Unavailable');
+  msg += ' • Mode: ' + (preferArrayBufferStorage ? 'ArrayBuffer' : 'Detached Blob');
+  if (navigator.storage && navigator.storage.estimate) {
+    try {
+      const est = await navigator.storage.estimate();
+      msg += ' • Used: ' + ((est.usage || 0) / 1048576).toFixed(1) + ' MB / ' + ((est.quota || 0) / 1048576).toFixed(0) + ' MB';
+    } catch (e) {}
+  }
+  el.textContent = msg;
+}
+
+// =========================================================================
+// BACKUP EXPORT / IMPORT (API Key is NEVER included!)
+// =========================================================================
+async function exportProjectBackup() {
+  const btn = $('exportBackupBtn'); btn.disabled = true; btn.textContent = 'Preparing…';
+  try {
+    const refData = reference && reference.blob ? { name: reference.name, type: reference.type, dataUrl: await blobToDataUrl(reference.blob) } : null;
+    const scenesData = [];
+    for (const sc of scenes) {
+      const shotsData = [];
+      for (const sh of sc.shots) {
+        const imgData = sh.image && sh.image.blob ? { name: sh.image.name, type: sh.image.type, dataUrl: await blobToDataUrl(sh.image.blob) } : null;
+        shotsData.push({
+          id: sh.id, note: sh.note || '', prompt: sh.prompt || '', pose: sh.pose || '', expression: sh.expression || '',
+          action: sh.action || '', background: sh.background || '', cameraAngle: sh.cameraAngle || '',
+          duration: clampDuration(sh.duration), motion: sh.motion || 'zoom', image: imgData
+        });
+      }
+      scenesData.push({ id: sc.id, text: sc.text || '', visualSummary: sc.visualSummary || '', mood: sc.mood || '', shots: shotsData });
+    }
+    const voData = voiceover && voiceover.blob ? {
+      mimeType: voiceover.mimeType, duration: voiceover.duration, rms: voiceover.rms,
+      voiceName: voiceover.voiceName, direction: voiceover.direction, text: voiceover.text,
+      dataUrl: await blobToDataUrl(voiceover.blob)
+    } : null;
+
+    const backup = {
+      app: 'My Character Studio', version: 7, name: currentProjectName, exportedAt: new Date().toISOString(),
+      uidCounter, flatIndex, aiPlanSummary, bgmEnabled, approvalStatus, revisionHistory,
+      settings: { script: $('script').value || '', seconds: defaultDuration(), motion: defaultMotion(), targetSec: targetDuration(), voDirection: $('voDirectionInput').value || '' },
+      reference: refData, voiceover: voData, scenes: scenesData
+    };
+    const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const fn = safeFileName(currentProjectName) + '-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    const a = document.createElement('a'); a.href = url; a.download = fn; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    $('status').textContent = 'Backup exported (without API key): ' + fn;
+  } catch (err) {
+    $('status').textContent = 'Backup export failed: ' + describeError(err);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Export Project Backup';
+  }
+}
+
+async function importProjectBackupFile(file) {
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (!parsed || !Array.isArray(parsed.scenes)) throw new Error('Invalid backup JSON.');
+    await flushPendingSave();
+    const now = Date.now();
+    const rec = { ...parsed, id: generateProjectId(), name: parsed.name || file.name.replace(/\.json$/i, ''), createdAt: now, updatedAt: now };
+    await loadProjectIntoUI(rec, 'Backup imported as "' + rec.name + '"!');
+    await saveCurrentProjectNow();
+    switchPage('editor');
+  } catch (err) {
+    $('status').textContent = 'Import failed: ' + describeError(err);
+  }
+}
+
+// =========================================================================
+// SCENE / SHOT MODEL & TIMELINE
+// =========================================================================
+function createShot(overrides) {
+  return {
+    id: nextId('shot'), note: '', prompt: '', pose: '', expression: '', action: '', background: '', cameraAngle: '',
+    image: null, duration: defaultDuration(), motion: defaultMotion(), genStatus: 'waiting', genError: '', ...(overrides || {})
+  };
+}
+function createScene(text, initialShots, extras) {
+  return {
+    id: nextId('scene'), text: text || '', visualSummary: (extras && extras.visualSummary) || '', mood: (extras && extras.mood) || '',
+    shots: initialShots && initialShots.length ? initialShots : [createShot()]
+  };
+}
+function splitScript(s) {
+  const p = s.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
+  if (p.length > 1) return p;
+  return (s.match(/[^.!?।]+[.!?।]?/g) || []).map(x => x.trim()).filter(Boolean);
+}
+function moveArrayItem(arr, from, to) {
+  if (to < 0 || to >= arr.length || from === to) return false;
+  arr.splice(to, 0, arr.splice(from, 1)[0]);
+  return true;
+}
+
+function getTimeline() {
+  const items = [];
+  let cursor = 0;
+  scenes.forEach((scene, si) => {
+    scene.shots.forEach((shot, shi) => {
+      const dur = clampDuration(shot.duration);
+      items.push({
+        scene, sceneId: scene.id, sceneIndex: si, sceneNumber: si + 1, sceneText: scene.text || '',
+        shot, shotId: shot.id, shotIndex: shi, shotNumber: shi + 1, totalShotsInScene: scene.shots.length,
+        duration: dur, motion: shot.motion || 'zoom', startTime: cursor, endTime: cursor + dur
+      });
+      cursor += dur;
+    });
+  });
+  return { items, totalDuration: Math.round(cursor * 10) / 10 };
+}
+
+function fitDurationsToTotal(targetSec) {
+  const tl = getTimeline();
+  if (!tl.items.length || tl.totalDuration <= 0) return;
+  const factor = targetSec / tl.totalDuration;
+  tl.items.forEach(item => {
+    item.shot.duration = clampDuration(item.shot.duration * factor);
+  });
+}
+
+const findFlatIndexByShotId = shotId => getTimeline().items.findIndex(x => x.shotId === shotId);
+const motionLabel = val => (MOTIONS.find(x => x.value === val) || {}).label || val;
+
+// =========================================================================
+// 1080×1920 RENDERING ENGINE (Watermark-Free, Blurred Fill, Cross-Fade)
+// =========================================================================
+function wrap(t, max, font) {
+  ctx.font = font;
+  const out = []; let line = '';
+  for (const w of (t || '').split(/\s+/).filter(Boolean)) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > max && line) { out.push(line); line = w; } else line = test;
+  }
+  if (line) out.push(line);
+  return out;
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function drawSingleShotLayer(entry, p, alpha) {
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  const shotIm = entry && entry.shot && entry.shot.image ? entry.shot.image.im : null;
+  const refIm = reference ? reference.im : null;
+  const im = shotIm || refIm;
+  const usingRefFallback = !shotIm && !!refIm && !!entry;
+
+  if (im && im.naturalWidth > 0 && im.naturalHeight > 0) {
+    const iw = im.naturalWidth, ih = im.naturalHeight;
+    const coverScale = Math.max(W / iw, H / ih) * 1.08;
+    ctx.save();
+    try { ctx.filter = 'blur(34px) brightness(0.66)'; } catch (e) {}
+    ctx.drawImage(im, (W - iw * coverScale) / 2, (H - ih * coverScale) / 2, iw * coverScale, ih * coverScale);
+    try { ctx.filter = 'none'; } catch (e) {}
+    ctx.restore();
+
+    const ov = ctx.createLinearGradient(0, 0, 0, H);
+    ov.addColorStop(0, 'rgba(8,12,24,0.22)'); ov.addColorStop(0.68, 'rgba(8,12,24,0.16)'); ov.addColorStop(1, 'rgba(5,9,18,0.68)');
+    ctx.fillStyle = ov; ctx.fillRect(0, 0, W, H);
+
+    const containBase = Math.min(W / iw, H / ih);
+    const m = entry ? (entry.motion || 'zoom') : defaultMotion();
+    let scale = containBase, ox = 0, oy = 0;
+    if (m === 'zoom') scale = containBase * (1 + 0.10 * p);
+    else if (m === 'zoomOut') scale = containBase * (1.10 - 0.10 * p);
+    else if (m === 'panLeft') { scale = containBase * 1.08; ox = (0.5 - p) * 90; }
+    else if (m === 'panRight') { scale = containBase * 1.08; ox = (p - 0.5) * 90; }
+    else if (m === 'pan') { scale = containBase * (1 + 0.06 * p); ox = (p - 0.5) * 80; }
+    else if (m === 'float') { scale = containBase * (1 + 0.05 * p); oy = Math.sin(p * Math.PI * 2) * 18; }
+    const dw = iw * scale, dh = ih * scale;
+    const hasCaption = !!(entry && entry.sceneText && entry.sceneText.trim());
+    const cy = hasCaption && dh < H * 0.85 ? (H * 0.44) : (H * 0.5);
+    ctx.drawImage(im, (W - dw) / 2 + ox, cy - dh / 2 + oy, dw, dh);
+
+    if (usingRefFallback && !exportBusy) {
+      ctx.fillStyle = 'rgba(43,36,24,.92)'; roundRect(220, 44, 640, 62, 31); ctx.fill();
+      ctx.fillStyle = '#f2dfb8'; ctx.textAlign = 'center'; ctx.font = 'bold 28px system-ui';
+      ctx.fillText('Previewing Master Ref (no shot image)', W / 2, 85);
+    }
+  } else {
+    ctx.fillStyle = '#dce5ff'; ctx.textAlign = 'center'; ctx.font = 'bold 50px system-ui';
+    ctx.fillText('UPLOAD OR GENERATE IMAGE', W / 2, 800);
+    if (entry) { ctx.fillStyle = '#8fa4cc'; ctx.font = '34px system-ui'; ctx.fillText('Scene ' + entry.sceneNumber + ' • Shot ' + entry.shotNumber, W / 2, 870); }
+  }
+  ctx.restore();
+}
+
+function drawFrame(entry, progress, prevEntry) {
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  ctx.clearRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, '#172642'); g.addColorStop(1, '#090f1e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  if (prevEntry && entry && entry.duration > TRANSITION_SEC * 1.5 && p * entry.duration < TRANSITION_SEC) {
+    const fade = (p * entry.duration) / TRANSITION_SEC;
+    drawSingleShotLayer(prevEntry, 1, 1);
+    drawSingleShotLayer(entry, p, fade);
+  } else {
+    drawSingleShotLayer(entry, p, 1);
+  }
+
+  const txt = entry ? (entry.sceneText || '').trim() : 'तुझा पहिला video इथे दिसेल';
+  if (txt) {
+    const font = 'bold 56px system-ui';
+    const lines = wrap(txt, 860, font).slice(0, 4);
+    const lineH = 80, padY = 44;
+    const boxH = Math.max(195, lines.length * lineH + padY * 2);
+    const boxY = H - boxH - 86;
+    ctx.fillStyle = 'rgba(5,9,18,.82)'; roundRect(60, boxY, W - 120, boxH, 42); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = font;
+    let y = boxY + boxH / 2 - ((lines.length - 1) * lineH) / 2 + 18;
+    for (const l of lines) { ctx.fillText(l, W / 2, y); y += lineH; }
+  }
+}
+
+function updateSummaryAndPreviewUI() {
+  const tl = getTimeline();
+  const totalShots = tl.items.length;
+  const readyShots = tl.items.filter(x => !!x.shot.image).length;
+  $('timelineSummary').innerHTML = '<span>' + scenes.length + ' scenes • ' + totalShots + ' shots (' + readyShots + ' with image)</span><span>Total: ' + tl.totalDuration.toFixed(1) + 's</span>';
+  $('exportSummary').innerHTML = '<span>Ready: ' + readyShots + '/' + totalShots + ' shots' + (voiceover ? ' + Hindi Audio' : ' (Silent)') + '</span><span>1080×1920 MP4 • ' + tl.totalDuration.toFixed(1) + 's</span>';
+  if (!totalShots) {
+    flatIndex = 0; $('previewInfo').textContent = 'No shots loaded'; $('previewTime').textContent = '0.0s / 0.0s';
+    $('previewBadge').textContent = 'Ready'; $('previewBadge').className = 'badge';
+    if (!previewPlaying) drawFrame(null, 0);
+  } else {
+    flatIndex = Math.max(0, Math.min(totalShots - 1, flatIndex));
+    const cur = tl.items[flatIndex];
+    $('previewInfo').textContent = 'Scene ' + cur.sceneNumber + ' • Shot ' + cur.shotNumber + '/' + cur.totalShotsInScene + ' (' + cur.duration.toFixed(1) + 's, ' + motionLabel(cur.motion) + ')';
+    $('previewTime').textContent = cur.startTime.toFixed(1) + 's / ' + tl.totalDuration.toFixed(1) + 's';
+    $('previewBadge').textContent = 'Shot ' + (flatIndex + 1) + ' of ' + totalShots;
+    $('previewBadge').className = cur.shot.image ? 'badge ok' : 'badge warn';
+  }
+  updateWorkflowStrip();
+}
+
+function renderCurrentPreview(progress) {
+  const tl = getTimeline();
+  if (!tl.items.length) drawFrame(null, 0);
+  else { flatIndex = Math.max(0, Math.min(tl.items.length - 1, flatIndex)); drawFrame(tl.items[flatIndex], progress || 0); }
+  updateSummaryAndPreviewUI();
+  const activeShotId = tl.items[flatIndex] ? tl.items[flatIndex].shotId : null;
+  document.querySelectorAll('.shotCard').forEach(el => el.classList.toggle('activeShot', el.dataset.shotId === activeShotId));
+}
+
+// =========================================================================
+// AUDIO MIXER (Hindi Voiceover + Optional Low-Volume Web Audio BGM)
+// =========================================================================
+function stopAudioPlayback() {
+  activeAudioNodes.forEach(n => { try { n.stop && n.stop(); } catch (e) {} try { n.disconnect && n.disconnect(); } catch (e) {} });
+  activeAudioNodes = [];
+  if (activeAudioCtx) { try { activeAudioCtx.close(); } catch (e) {} activeAudioCtx = null; }
+}
+
+async function startSynchronizedAudio(durationSec, destinationNodeOnly) {
+  stopAudioPlayback();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  const ac = new AC();
+  activeAudioCtx = ac;
+  const dest = destinationNodeOnly ? ac.createMediaStreamDestination() : ac.destination;
+
+  if (voiceover && voiceover.blob) {
+    const ab = await readFileToDetachedBytes(voiceover.blob);
+    const decoded = await ac.decodeAudioData(ab.slice(0));
+    const voSrc = ac.createBufferSource();
+    voSrc.buffer = decoded;
+    const voGain = ac.createGain();
+    voGain.gain.value = 1.0;
+    voSrc.connect(voGain);
+    voGain.connect(dest);
+    voSrc.start(0);
+    activeAudioNodes.push(voSrc, voGain);
+  }
+
+  // Optional soft ambient chord bed (zero external MP3 files!)
+  if (bgmEnabled) {
+    const bgmGain = ac.createGain();
+    bgmGain.gain.setValueAtTime(0.0, ac.currentTime);
+    bgmGain.gain.linearRampToValueAtTime(0.07, ac.currentTime + 0.8);
+    bgmGain.gain.setValueAtTime(0.07, Math.max(0.8, ac.currentTime + durationSec - 1.2));
+    bgmGain.gain.linearRampToValueAtTime(0.0, ac.currentTime + durationSec);
+    bgmGain.connect(dest);
+    [220, 261.63, 329.63].forEach(freq => {
+      const osc = ac.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      osc.connect(bgmGain);
+      osc.start(0);
+      osc.stop(ac.currentTime + durationSec + 0.2);
+      activeAudioNodes.push(osc);
+    });
+    activeAudioNodes.push(bgmGain);
+  }
+  return { ac, dest };
+}
+
+function stopPreview() {
+  if (previewRAF !== null) { cancelAnimationFrame(previewRAF); previewRAF = null; }
+  previewPlaying = false;
+  previewWithAudio = false;
+  stopAudioPlayback();
+  $('playPreview').textContent = '▶ Preview 1 (Visual)';
+  $('previewBar').style.width = '0%';
+}
+
+async function startPreview(withAudio) {
+  if (exportBusy) return;
+  const tl = getTimeline();
+  if (!tl.items.length) { $('status').textContent = 'No shots loaded yet.'; return; }
+  stopPreview();
+  previewPlaying = true;
+  previewWithAudio = !!withAudio;
+
+  if (withAudio) {
+    if (!voiceover && !bgmEnabled) {
+      $('finalPrevStatus').textContent = 'Generate Hindi voiceover (Step 7) or enable BGM first.';
+      previewPlaying = false;
+      return;
+    }
+    try { await startSynchronizedAudio(tl.totalDuration, false); } catch (e) {
+      $('finalPrevStatus').textContent = 'Audio playback failed: ' + describeError(e);
+    }
+    $('finalPrevStatus').textContent = 'Playing Preview 2 with synchronized audio…';
+  } else {
+    $('playPreview').textContent = '⏹ Stop';
+    $('status').textContent = 'Playing visual Preview 1 (' + tl.totalDuration.toFixed(1) + 's)…';
+  }
+
+  const start = performance.now();
+  function tick(now) {
+    if (!previewPlaying) return;
+    const elapsed = (now - start) / 1000;
+    if (elapsed >= tl.totalDuration) {
+      flatIndex = tl.items.length - 1;
+      drawFrame(tl.items[flatIndex], 1);
+      $('previewBar').style.width = '100%';
+      stopPreview();
+      if (withAudio) {
+        $('finalPrevStatus').textContent = 'Preview 2 complete! Review and click Approve Final Video or Request Changes.';
+        if (approvalStatus === 'draft') { approvalStatus = 'needs_approval'; updateApprovalUI(); scheduleAutoSave(true); }
+      } else {
+        $('status').textContent = 'Preview 1 complete!';
+      }
+      return;
+    }
+    let idx = tl.items.findIndex(item => elapsed >= item.startTime && elapsed < item.endTime);
+    if (idx === -1) idx = tl.items.length - 1;
+    const entry = tl.items[idx];
+    const prevEntry = idx > 0 ? tl.items[idx - 1] : null;
+    const p = entry.duration > 0 ? (elapsed - entry.startTime) / entry.duration : 0;
+    flatIndex = idx;
+    drawFrame(entry, p, prevEntry);
+    $('previewBar').style.width = Math.min(100, (elapsed / tl.totalDuration) * 100) + '%';
+    $('previewTime').textContent = elapsed.toFixed(1) + 's / ' + tl.totalDuration.toFixed(1) + 's';
+    $('previewBadge').textContent = (withAudio ? 'Preview 2 • ' : 'Preview 1 • ') + (idx + 1) + '/' + tl.items.length;
+    previewRAF = requestAnimationFrame(tick);
+  }
+  previewRAF = requestAnimationFrame(tick);
+}
+
+// =========================================================================
+// SCENE & SHOT RENDERING (Preserves V6 + Adds Per-Shot/Scene AI Regenerate)
+// =========================================================================
+function renderScenes() {
+  const host = $('sceneCards');
+  host.innerHTML = '';
+  if (!scenes.length) {
+    host.innerHTML = '<div class="emptyState">Paste Hindi script and click <b>Generate Video Plan</b> or <b>+ Add Scene</b>.</div>';
+    updateSummaryAndPreviewUI();
+    return;
+  }
+  scenes.forEach((scene, si) => {
+    const card = document.createElement('div');
+    card.className = 'sceneCard';
+    const head = document.createElement('div'); head.className = 'sceneHead';
+    const titleWrap = document.createElement('div'); titleWrap.className = 'sceneTitle';
+    const b = document.createElement('b'); b.textContent = 'SCENE ' + (si + 1);
+    const dur = scene.shots.reduce((a, s) => a + clampDuration(s.duration), 0);
+    const badge = document.createElement('span'); badge.className = 'badge';
+    badge.textContent = scene.shots.length + ' shots • ' + dur.toFixed(1) + 's' + (scene.mood ? (' • ' + scene.mood) : '');
+    titleWrap.append(b, badge);
+
+    const headBtns = document.createElement('div'); headBtns.className = 'shotActions';
+    const regenSceneBtn = document.createElement('button'); regenSceneBtn.type = 'button'; regenSceneBtn.className = 'addBtn smallBtn';
+    regenSceneBtn.textContent = '↻ Regen Scene';
+    regenSceneBtn.onclick = () => regenerateSceneImages(scene, si);
+
+    const upBtn = document.createElement('button'); upBtn.type = 'button'; upBtn.className = 'secondary iconBtn'; upBtn.textContent = '↑'; upBtn.disabled = si === 0;
+    upBtn.onclick = () => { stopPreview(); if (moveArrayItem(scenes, si, si - 1)) { renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true); } };
+    const dnBtn = document.createElement('button'); dnBtn.type = 'button'; dnBtn.className = 'secondary iconBtn'; dnBtn.textContent = '↓'; dnBtn.disabled = si === scenes.length - 1;
+    dnBtn.onclick = () => { stopPreview(); if (moveArrayItem(scenes, si, si + 1)) { renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true); } };
+    const delBtn = document.createElement('button'); delBtn.type = 'button'; delBtn.className = 'dangerBtn smallBtn'; delBtn.textContent = 'Delete Scene';
+    delBtn.onclick = () => {
+      stopPreview(); scene.shots.forEach(s => revokeImage(s.image));
+      scenes = scenes.filter(x => x.id !== scene.id);
+      invalidateApproval('Scene deleted'); renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true);
+    };
+    headBtns.append(regenSceneBtn, upBtn, dnBtn, delBtn);
+    head.append(titleWrap, headBtns);
+
+    const capLab = document.createElement('label'); capLab.textContent = 'Scene ' + (si + 1) + ' Hindi caption';
+    const capIn = document.createElement('textarea'); capIn.className = 'captionEdit'; capIn.value = scene.text;
+    capIn.oninput = e => { scene.text = e.target.value; scheduleAutoSave(false); };
+
+    const shotList = document.createElement('div'); shotList.className = 'shotList';
+    scene.shots.forEach((shot, shi) => {
+      const sc = document.createElement('div');
+      sc.className = 'shotCard' + (shot.image ? ' hasImg' : '');
+      sc.dataset.shotId = shot.id;
+
+      const shHead = document.createElement('div'); shHead.className = 'shotHead';
+      const shTitle = document.createElement('b'); shTitle.textContent = 'Shot ' + (shi + 1);
+      const statusBadge = document.createElement('span');
+      const st = shot.genStatus || (shot.image ? 'completed' : 'waiting');
+      statusBadge.className = 'badge ' + (st === 'completed' ? 'ok' : (st === 'failed' ? 'err' : (st === 'processing' ? 'warn' : '')));
+      statusBadge.textContent = st === 'completed' ? 'Completed' : (st === 'failed' ? 'Failed' : (st === 'processing' ? 'Processing…' : 'Waiting'));
+      shTitle.append(' ', statusBadge);
+
+      const shBtns = document.createElement('div'); shBtns.className = 'shotActions';
+      const regenShotBtn = document.createElement('button'); regenShotBtn.type = 'button'; regenShotBtn.className = 'addBtn smallBtn';
+      regenShotBtn.textContent = '↻ AI Gen';
+      regenShotBtn.onclick = () => generateSingleShot(scene, shot, si, shi);
+
+      const prevBtn = document.createElement('button'); prevBtn.type = 'button'; prevBtn.className = 'secondary smallBtn'; prevBtn.textContent = 'Preview';
+      prevBtn.onclick = () => { stopPreview(); const idx = findFlatIndexByShotId(shot.id); if (idx >= 0) { flatIndex = idx; renderCurrentPreview(0); } };
+
+      const upSh = document.createElement('button'); upSh.type = 'button'; upSh.className = 'secondary iconBtn'; upSh.textContent = '↑'; upSh.disabled = shi === 0;
+      upSh.onclick = () => { stopPreview(); if (moveArrayItem(scene.shots, shi, shi - 1)) { renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true); } };
+      const dnSh = document.createElement('button'); dnSh.type = 'button'; dnSh.className = 'secondary iconBtn'; dnSh.textContent = '↓'; dnSh.disabled = shi === scene.shots.length - 1;
+      dnSh.onclick = () => { stopPreview(); if (moveArrayItem(scene.shots, shi, shi + 1)) { renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true); } };
+      const delSh = document.createElement('button'); delSh.type = 'button'; delSh.className = 'dangerBtn smallBtn'; delSh.textContent = 'Delete';
+      delSh.onclick = () => {
+        stopPreview(); revokeImage(shot.image); scene.shots = scene.shots.filter(x => x.id !== shot.id);
+        invalidateApproval('Shot deleted'); renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true);
+      };
+      shBtns.append(regenShotBtn, prevBtn, upSh, dnSh, delSh);
+      shHead.append(shTitle, shBtns);
+
+      const shBody = document.createElement('div'); shBody.className = 'shotBody';
+      const thumbWrap = document.createElement('div'); thumbWrap.className = 'shotThumbWrap';
+      if (shot.image && shot.image.url) {
+        const img = document.createElement('img'); img.src = shot.image.url; img.alt = 'Shot'; thumbWrap.appendChild(img);
+      } else thumbWrap.textContent = st === 'processing' ? 'Generating…' : 'No image';
+
+      const controls = document.createElement('div'); controls.className = 'shotControls';
+      const noteIn = document.createElement('input'); noteIn.type = 'text'; noteIn.value = shot.note || ''; noteIn.placeholder = 'Shot description / visual prompt';
+      noteIn.oninput = e => { shot.note = e.target.value; scheduleAutoSave(false); };
+
+      const imgLab = document.createElement('label'); imgLab.textContent = shot.image ? ('Image: ' + shot.image.name) : 'Manual upload (optional)';
+      const fileIn = document.createElement('input'); fileIn.type = 'file'; fileIn.accept = 'image/*';
+      fileIn.onchange = async e => {
+        const file = e.target.files?.[0]; if (!file) return;
+        try {
+          const loaded = await loadImage(file);
+          revokeImage(shot.image); shot.image = loaded; shot.genStatus = 'completed'; shot.genError = '';
+          invalidateApproval('Shot image replaced'); renderScenes(); renderCurrentPreview(0); await scheduleAutoSave(true);
+        } catch (err) { $('status').textContent = 'Image error: ' + describeError(err); }
+      };
+
+      const optRow = document.createElement('div'); optRow.className = 'row';
+      const durW = document.createElement('div');
+      const dL = document.createElement('label'); dL.textContent = 'Duration (sec)';
+      const dI = document.createElement('input'); dI.type = 'number'; dI.min = '0.5'; dI.max = '30'; dI.step = '0.5'; dI.value = clampDuration(shot.duration);
+      dI.onchange = e => { shot.duration = clampDuration(e.target.value); e.target.value = shot.duration; updateSummaryAndPreviewUI(); scheduleAutoSave(true); };
+      durW.append(dL, dI);
+
+      const motW = document.createElement('div');
+      const mL = document.createElement('label'); mL.textContent = 'Animation';
+      const mS = document.createElement('select');
+      MOTIONS.forEach(m => { const o = document.createElement('option'); o.value = m.value; o.textContent = m.label; if ((shot.motion || 'zoom') === m.value) o.selected = true; mS.appendChild(o); });
+      mS.onchange = e => { shot.motion = e.target.value; updateSummaryAndPreviewUI(); scheduleAutoSave(true); };
+      motW.append(mL, mS);
+
+      optRow.append(durW, motW);
+      controls.append(noteIn, imgLab, fileIn, optRow);
+      if (shot.genError) {
+        const errDiv = document.createElement('div'); errDiv.className = 'shotErr'; errDiv.textContent = 'Error: ' + shot.genError;
+        controls.appendChild(errDiv);
+      }
+      shBody.append(thumbWrap, controls);
+      sc.append(shHead, shBody);
+      shotList.appendChild(sc);
+    });
+
+    const addShBtn = document.createElement('button'); addShBtn.type = 'button'; addShBtn.className = 'addBtn';
+    addShBtn.style.width = '100%'; addShBtn.style.marginTop = '10px';
+    addShBtn.textContent = '+ Add Shot to Scene ' + (si + 1);
+    addShBtn.onclick = () => {
+      stopPreview(); scene.shots.push(createShot()); invalidateApproval('Shot added');
+      renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true);
+    };
+
+    card.append(head, capLab, capIn, shotList, addShBtn);
+    host.appendChild(card);
+  });
+  updateSummaryAndPreviewUI();
+}
+
+// =========================================================================
+// AI WORKFLOW ACTIONS (No Duplicate Requests, Per-Shot Resilience)
+// =========================================================================
+async function generateSingleShot(scene, shot, si, shi) {
+  if (aiBusy) return;
+  aiBusy = true;
+  shot.genStatus = 'processing'; shot.genError = '';
+  $('imgGenBadge').className = 'badge warn'; $('imgGenBadge').textContent = 'Processing…';
+  renderScenes();
+  try {
+    const img = await ImageGenService.generateShotImage(shot, scene);
+    revokeImage(shot.image);
+    shot.image = img;
+    shot.genStatus = 'completed';
+    shot.genError = '';
+    invalidateApproval('Image regenerated');
+    $('imgGenStatus').textContent = 'Generated Scene ' + (si + 1) + ' • Shot ' + (shi + 1) + '!';
+    await scheduleAutoSave(true);
+  } catch (err) {
+    shot.genStatus = 'failed';
+    shot.genError = describeError(err);
+    $('imgGenStatus').textContent = 'Scene ' + (si + 1) + ' Shot ' + (shi + 1) + ' failed: ' + shot.genError;
+  } finally {
+    aiBusy = false;
+    renderScenes();
+    renderCurrentPreview(0);
+    const tl = getTimeline();
+    const okCount = tl.items.filter(x => !!x.shot.image).length;
+    $('imgGenBadge').className = okCount === tl.items.length ? 'badge ok' : 'badge warn';
+    $('imgGenBadge').textContent = okCount + '/' + tl.items.length + ' done';
+  }
+}
+
+async function generateBatchShots(pairs, label) {
+  if (aiBusy) return;
+  if (!pairs.length) return;
+  try { GeminiClient.requireKey(); } catch (e) { $('imgGenStatus').textContent = e.message; return; }
+  if (!reference) { $('imgGenStatus').textContent = 'Upload a Master Character Reference photo first (Step 1).'; return; }
+
+  aiBusy = true;
+  let ok = 0, failed = 0;
+  $('genAllImagesBtn').disabled = true;
+  $('imgGenBadge').className = 'badge warn';
+  $('imgGenBadge').textContent = 'Processing 0/' + pairs.length;
+  $('imgGenBar').style.width = '0%';
+
+  for (let i = 0; i < pairs.length; i++) {
+    const { scene, shot, si, shi } = pairs[i];
+    shot.genStatus = 'processing'; shot.genError = '';
+    $('imgGenStatus').textContent = label + ': generating Scene ' + (si + 1) + ' Shot ' + (shi + 1) + ' (' + (i + 1) + '/' + pairs.length + ')…';
+    renderScenes();
+    try {
+      const img = await ImageGenService.generateShotImage(shot, scene);
+      revokeImage(shot.image);
+      shot.image = img; shot.genStatus = 'completed'; shot.genError = '';
+      ok++;
+      await scheduleAutoSave(true);
+    } catch (err) {
+      shot.genStatus = 'failed'; shot.genError = describeError(err);
+      failed++;
+    }
+    const pct = Math.round(((i + 1) / pairs.length) * 100);
+    $('imgGenBar').style.width = pct + '%';
+    $('imgGenBadge').textContent = 'Done ' + (i + 1) + '/' + pairs.length;
+    renderScenes();
+  }
+
+  aiBusy = false;
+  $('genAllImagesBtn').disabled = false;
+  $('imgGenBadge').className = failed ? 'badge warn' : 'badge ok';
+  $('imgGenBadge').textContent = failed ? (ok + ' OK, ' + failed + ' failed') : 'Completed';
+  $('imgGenStatus').textContent = label + ' finished: ' + ok + ' generated, ' + failed + ' failed. Successful images are saved safely.';
+  invalidateApproval('Images updated');
+  renderCurrentPreview(0);
+}
+
+async function regenerateSceneImages(scene, si) {
+  const pairs = scene.shots.map((shot, shi) => ({ scene, shot, si, shi }));
+  await generateBatchShots(pairs, 'Regenerate Scene ' + (si + 1));
+}
+
+// =========================================================================
+// EXPORT MP4 (Preserves V6 WebCodecs + mp4-muxer, Native MP4 & WebM fallback)
+// =========================================================================
+const H264_CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.420028', 'avc1.42E028', 'avc1.42001f'];
+const MP4_MIMES = ['video/mp4;codecs=avc1.42E01E', 'video/mp4;codecs=avc1.4D4028', 'video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1', 'video/mp4'];
+
+async function findSupportedWebCodecsConfig() {
+  if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined' || typeof Mp4Muxer === 'undefined') return null;
+  for (const codec of H264_CODECS) {
+    try {
+      const cfg = { codec, width: W, height: H, bitrate: 5_000_000, framerate: EXPORT_FPS, latencyMode: 'quality' };
+      const s = await VideoEncoder.isConfigSupported(cfg);
+      if (s && s.supported) return cfg;
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function findSupportedAudioConfig() {
+  if (typeof AudioEncoder === 'undefined') return null;
+  try {
+    const cfg = { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 1, bitrate: 128000 };
+    const s = await AudioEncoder.isConfigSupported(cfg);
+    if (s && s.supported) return cfg;
+  } catch (e) {}
+  return null;
+}
+
+function findSupportedNativeMp4Mime() {
+  if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return null;
+  return MP4_MIMES.find(m => MediaRecorder.isTypeSupported(m)) || null;
+}
+
+async function detectMp4Capability() {
+  const badge = $('encoderBadge');
+  const wcCfg = await findSupportedWebCodecsConfig();
+  if (wcCfg) {
+    badge.className = 'badge ok'; badge.textContent = 'H.264 MP4 Ready (WebCodecs)';
+    $('webmFallbackRow').style.display = 'none';
+    return { mode: 'webcodecs', config: wcCfg };
+  }
+  const nativeMime = findSupportedNativeMp4Mime();
+  if (nativeMime) {
+    badge.className = 'badge ok'; badge.textContent = 'H.264 MP4 Ready (Native)';
+    $('webmFallbackRow').style.display = 'none';
+    return { mode: 'mediarecorder-mp4', mime: nativeMime };
+  }
+  badge.className = 'badge warn'; badge.textContent = 'No native MP4 encoder';
+  $('webmFallbackRow').style.display = 'block';
+  return { mode: 'unsupported' };
+}
+
+function showExportedVideo(blob, fileName, titleText, infoText) {
+  if (lastExportUrl) { try { URL.revokeObjectURL(lastExportUrl); } catch (e) {} }
+  const url = URL.createObjectURL(blob); lastExportUrl = url;
+  $('exportedTitle').textContent = titleText;
+  $('exportedVideo').src = url;
+  $('downloadLink').href = url;
+  $('downloadLink').download = fileName;
+  $('downloadLink').textContent = '⬇ Download ' + fileName;
+  $('exportedWrap').classList.add('show');
+  const note = $('exportInfoNote');
+  if (infoText) { note.textContent = infoText; note.style.display = 'block'; } else note.style.display = 'none';
+  const a = document.createElement('a'); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove();
+}
+
+function setExportUI(busy) {
+  exportBusy = busy;
+  $('cancelExport').style.display = busy ? 'block' : 'none';
+  if (busy) { $('export').disabled = true; $('export').textContent = 'Exporting MP4…'; }
+  else updateApprovalUI();
+}
+
+async function encodeVoToMuxer(muxer, voBlob, audioConfig, targetDurationSec) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC({ sampleRate: audioConfig.sampleRate });
+  try {
+    const ab = await readFileToDetachedBytes(voBlob);
+    let decoded = await ac.decodeAudioData(ab.slice(0));
+    const targetRate = audioConfig.sampleRate;
+    if (decoded.sampleRate !== targetRate && typeof OfflineAudioContext !== 'undefined') {
+      const targetFrames = Math.ceil(decoded.duration * targetRate);
+      const offCtx = new OfflineAudioContext(1, Math.max(1, targetFrames), targetRate);
+      const srcNode = offCtx.createBufferSource();
+      srcNode.buffer = decoded;
+      srcNode.connect(offCtx.destination);
+      srcNode.start(0);
+      decoded = await offCtx.startRendering();
+    }
+    const encRate = decoded.sampleRate;
+    const samples = decoded.getChannelData(0);
+    const totalSamples = Math.min(samples.length, Math.ceil(targetDurationSec * encRate));
+
+    let aErr = null;
+    const aEnc = new AudioEncoder({
+      output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+      error: e => { aErr = e; }
+    });
+    aEnc.configure({ ...audioConfig, sampleRate: encRate, numberOfChannels: 1 });
+
+    const chunkSize = 1024;
+    for (let off = 0; off < totalSamples; off += chunkSize) {
+      if (aErr) throw aErr;
+      const len = Math.min(chunkSize, totalSamples - off);
+      const data = new Float32Array(len);
+      data.set(samples.subarray(off, off + len));
+      const ad = new AudioData({
+        format: 'f32-planar', sampleRate: encRate, numberOfFrames: len, numberOfChannels: 1,
+        timestamp: Math.round((off / encRate) * 1_000_000), data
+      });
+      aEnc.encode(ad);
+      ad.close();
+    }
+    await aEnc.flush();
+    aEnc.close();
+    if (aErr) throw aErr;
+    return true;
+  } finally {
+    try { await ac.close(); } catch (e) {}
+  }
+}
+
+async function exportMp4WebCodecs(tl, encoderConfig) {
+  const hasVo = !!(voiceover && voiceover.blob);
+  const aCfg = hasVo ? await findSupportedAudioConfig() : null;
+  if (hasVo && !aCfg && !$('allowSilentExport').checked) {
+    $('status').textContent = 'This browser does not support AAC AudioEncoder for MP4 muxing. Check "Allow silent video export" or use Chrome/WebM fallback with audio.';
+    $('webmFallbackRow').style.display = 'block';
+    return;
+  }
+
+  const totalFrames = Math.max(1, Math.round(tl.totalDuration * EXPORT_FPS));
+  const target = new Mp4Muxer.ArrayBufferTarget();
+  const muxerOpts = {
+    target,
+    video: { codec: 'avc', width: W, height: H },
+    fastStart: 'in-memory',
+    firstTimestampBehavior: 'offset'
+  };
+  if (aCfg) muxerOpts.audio = { codec: 'aac', numberOfChannels: 1, sampleRate: aCfg.sampleRate };
+
+  const muxer = new Mp4Muxer.Muxer(muxerOpts);
+  let encodeError = null;
+  const encoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: err => { encodeError = err; }
+  });
+  encoder.configure(encoderConfig);
+
+  cancelExportFlag = false;
+  setExportUI(true);
+  $('bar').style.width = '0%';
+
+  try {
+    let audioIncluded = false;
+    if (aCfg && hasVo) {
+      $('status').textContent = 'Encoding AAC Hindi audio…';
+      audioIncluded = await encodeVoToMuxer(muxer, voiceover.blob, aCfg, tl.totalDuration);
+    }
+
+    for (let f = 0; f < totalFrames; f++) {
+      if (cancelExportFlag) { try { encoder.close(); } catch (e) {} setExportUI(false); $('status').textContent = 'Export stopped.'; return; }
+      if (encodeError) throw encodeError;
+      const tSec = f / EXPORT_FPS;
+      let idx = tl.items.findIndex(item => tSec >= item.startTime && tSec < item.endTime);
+      if (idx === -1) idx = tl.items.length - 1;
+      const entry = tl.items[idx];
+      const prevEntry = idx > 0 ? tl.items[idx - 1] : null;
+      const p = entry.duration > 0 ? Math.min(1, Math.max(0, (tSec - entry.startTime) / entry.duration)) : 1;
+      flatIndex = idx;
+      drawFrame(entry, p, prevEntry);
+
+      const frame = new VideoFrame(canvas, { timestamp: Math.round((f * 1_000_000) / EXPORT_FPS), duration: Math.round(1_000_000 / EXPORT_FPS) });
+      encoder.encode(frame, { keyFrame: (f % (EXPORT_FPS * 2) === 0) });
+      frame.close();
+      while (encoder.encodeQueueSize > 8) { await new Promise(r => setTimeout(r, 12)); if (encodeError) throw encodeError; }
+      if (f % 4 === 0 || f === totalFrames - 1) {
+        const pct = Math.round(((f + 1) / totalFrames) * 100);
+        $('bar').style.width = pct + '%';
+        $('status').textContent = 'Encoding H.264 MP4: ' + pct + '% (' + (f + 1) + '/' + totalFrames + ' frames)';
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+    await encoder.flush(); encoder.close();
+    if (encodeError) throw encodeError;
+    muxer.finalize();
+    const blob = new Blob([target.buffer], { type: 'video/mp4' });
+    const fn = safeFileName(currentProjectName) + '.mp4';
+    const mb = (blob.size / 1048576).toFixed(2);
+    setExportUI(false);
+    $('bar').style.width = '100%';
+    showExportedVideo(blob, fn, '✅ Exported Final MP4 (1080×1920)', 'Codec: H.264' + (audioIncluded ? ' + AAC Audio' : ' (Silent)') + ' • Size: ' + mb + ' MB');
+    $('status').textContent = 'Export complete: ' + fn + ' (' + mb + ' MB)';
+  } catch (err) {
+    try { if (encoder.state !== 'closed') encoder.close(); } catch (e) {}
+    setExportUI(false);
+    $('status').textContent = 'MP4 encoding failed: ' + describeError(err);
+    $('webmFallbackRow').style.display = 'block';
+  }
+}
+
+async function exportViaMediaRecorder(tl, mime, ext, label) {
+  let stream;
+  try { stream = canvas.captureStream(EXPORT_FPS); } catch (e) { $('status').textContent = 'Canvas stream failed.'; return; }
+
+  let audioCtxHandle = null;
+  if ((voiceover && voiceover.blob) || bgmEnabled) {
+    try {
+      audioCtxHandle = await startSynchronizedAudio(tl.totalDuration, true);
+      if (audioCtxHandle && audioCtxHandle.dest) {
+        audioCtxHandle.dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      }
+    } catch (e) {}
+  }
+
+  let recorder;
+  try { recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5_000_000 }); }
+  catch (e) { stream.getTracks().forEach(t => t.stop()); stopAudioPlayback(); $('status').textContent = 'Recorder failed: ' + mime; return; }
+
+  const chunks = [];
+  activeRecorder = recorder; activeStream = stream; cancelExportFlag = false;
+  setExportUI(true); $('bar').style.width = '0%';
+  recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => {
+    stopAudioPlayback();
+    if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; }
+    activeRecorder = null; setExportUI(false);
+    if (cancelExportFlag) { $('bar').style.width = '0%'; $('status').textContent = 'Export stopped.'; return; }
+    const blob = new Blob(chunks, { type: ext === 'mp4' ? 'video/mp4' : 'video/webm' });
+    const fn = safeFileName(currentProjectName) + '.' + ext;
+    const mb = (blob.size / 1048576).toFixed(2);
+    $('bar').style.width = '100%';
+    showExportedVideo(blob, fn, '✅ Exported ' + label + ' (1080×1920)', 'Format: .' + ext + ' • MIME: ' + mime + ' • Size: ' + mb + ' MB');
+    $('status').textContent = 'Export complete: ' + fn;
+  };
+  flatIndex = 0; drawFrame(tl.items[0], 0); recorder.start(250);
+  const start = performance.now();
+  const total = tl.totalDuration;
+  function tick(now) {
+    if (cancelExportFlag || !exportBusy) return;
+    const elapsed = (now - start) / 1000;
+    let idx = tl.items.findIndex(item => elapsed >= item.startTime && elapsed < item.endTime);
+    if (idx === -1) idx = tl.items.length - 1;
+    const entry = tl.items[idx];
+    drawFrame(entry, entry.duration > 0 ? Math.min(1, Math.max(0, (elapsed - entry.startTime) / entry.duration)) : 1, idx > 0 ? tl.items[idx - 1] : null);
+    $('bar').style.width = Math.min(100, (elapsed / total) * 100) + '%';
+    $('status').textContent = 'Exporting ' + label + ': ' + Math.min(elapsed, total).toFixed(1) + 's / ' + total.toFixed(1) + 's';
+    if (elapsed < total) requestAnimationFrame(tick);
+    else setTimeout(() => { if (exportBusy && activeRecorder && activeRecorder.state !== 'inactive') activeRecorder.stop(); }, 220);
+  }
+  requestAnimationFrame(tick);
+}
+
+// =========================================================================
+// WIRE ALL UI CONTROLS
+// =========================================================================
+$('tabEditor').onclick = () => switchPage('editor');
+$('tabProjects').onclick = () => switchPage('projects');
+
+$('apiKeyInput').oninput = e => {
+  geminiApiKey = e.target.value.trim();
+  const b = $('apiKeyBadge');
+  b.className = geminiApiKey ? 'badge ok' : 'badge warn';
+  b.textContent = geminiApiKey ? 'Key loaded (session)' : 'Key not set';
+};
+$('toggleKeyBtn').onclick = () => {
+  const inp = $('apiKeyInput');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  $('toggleKeyBtn').textContent = show ? 'Hide' : 'Show';
+};
+$('clearKeyBtn').onclick = () => {
+  geminiApiKey = '';
+  $('apiKeyInput').value = '';
+  $('apiKeyBadge').className = 'badge warn';
+  $('apiKeyBadge').textContent = 'Key not set';
+};
+
+$('saveDraftBtn').onclick = () => saveCurrentProjectNow();
+$('exportBackupBtn').onclick = () => exportProjectBackup();
+$('importBackupBtn').onclick = () => { $('importBackupInput').value = ''; $('importBackupInput').click(); };
+$('dashImportBtn').onclick = () => { $('importBackupInput').value = ''; $('importBackupInput').click(); };
+$('importBackupInput').onchange = e => { const f = e.target.files?.[0]; if (f) importProjectBackupFile(f); };
+
+async function createAndOpenNewProject(rawName) {
+  const name = (rawName || '').trim() || ('Project ' + Date.now());
+  await flushPendingSave();
+  const now = Date.now();
+  const p = { id: generateProjectId(), name, version: 7, createdAt: now, updatedAt: now, uidCounter: 1, flatIndex: 0, settings: { script: '', seconds: 3, motion: 'zoom', targetSec: 35, voDirection: '' }, reference: null, voiceover: null, scenes: [], approvalStatus: 'draft', revisionHistory: [] };
+  await loadProjectIntoUI(p, 'Created new project "' + name + '".');
+  await saveCurrentProjectNow();
+  switchPage('editor');
+}
+
+$('newProjectBtn').onclick = async () => { $('newProjectNameInput').value = 'Project ' + (scenes.length ? 2 : 1); $('newProjectForm').classList.add('show'); };
+$('cancelNewProject').onclick = () => $('newProjectForm').classList.remove('show');
+$('confirmNewProject').onclick = async () => { const n = $('newProjectNameInput').value; $('newProjectForm').classList.remove('show'); await createAndOpenNewProject(n); };
+
+$('dashNewProjectBtn').onclick = async () => { $('dashNewProjectNameInput').value = 'Project New'; $('dashNewProjectForm').classList.add('show'); $('renameProjectForm').classList.remove('show'); $('deleteProjectConfirm').classList.remove('show'); };
+$('dashCancelNewProject').onclick = () => $('dashNewProjectForm').classList.remove('show');
+$('dashConfirmNewProject').onclick = async () => { const n = $('dashNewProjectNameInput').value; $('dashNewProjectForm').classList.remove('show'); await createAndOpenNewProject(n); };
+
+$('cancelRenameProject').onclick = () => { renameTargetId = null; $('renameProjectForm').classList.remove('show'); };
+$('confirmRenameProject').onclick = async () => {
+  const newName = ($('renameProjectInput').value || '').trim();
+  const tid = renameTargetId; renameTargetId = null; $('renameProjectForm').classList.remove('show');
+  if (!newName || !tid) return;
+  if (tid === currentProjectId) { currentProjectName = newName; $('activeProjectName').textContent = newName; await saveCurrentProjectNow(); }
+  else { const rec = await idbGet(PROJECTS_STORE, tid); if (rec) { rec.name = newName; rec.updatedAt = Date.now(); await idbPut(PROJECTS_STORE, rec); await refreshProjectsDashboard(); } }
+};
+
+$('cancelDeleteProject').onclick = () => { deleteTargetId = null; $('deleteProjectConfirm').classList.remove('show'); };
+$('confirmDeleteProject').onclick = async () => {
+  const tid = deleteTargetId; deleteTargetId = null; $('deleteProjectConfirm').classList.remove('show');
+  if (!tid) return;
+  await idbDelete(PROJECTS_STORE, tid);
+  const rem = (await idbGetAll(PROJECTS_STORE)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (tid === currentProjectId) {
+    if (rem.length) { await idbPut(META_STORE, rem[0].id, 'activeProjectId'); await loadProjectIntoUI(rem[0]); }
+    else await createAndOpenNewProject('Project 1');
+  }
+  await refreshProjectsDashboard();
+};
+
+$('refInput').onchange = async e => {
+  const file = e.target.files?.[0]; if (!file) return;
+  try {
+    const loaded = await loadImage(file);
+    revokeImage(reference); reference = loaded;
+    $('refThumb').src = loaded.url; $('refName').textContent = loaded.name; $('refBox').style.display = 'flex';
+    $('refStatus').textContent = 'Master reference loaded.';
+    renderCurrentPreview(0); await scheduleAutoSave(true);
+  } catch (err) { $('refStatus').textContent = 'Reference load failed: ' + describeError(err); }
+};
+$('clearRef').onclick = () => {
+  revokeImage(reference); reference = null; $('refInput').value = ''; $('refBox').style.display = 'none';
+  $('refStatus').textContent = 'Reference removed.'; renderCurrentPreview(0); scheduleAutoSave(true);
+};
+
+$('script').oninput = () => { invalidateApproval('Script edited'); updateWorkflowStrip(); scheduleAutoSave(false); };
+$('seconds').onchange = () => { $('seconds').value = defaultDuration(); scheduleAutoSave(true); };
+$('motion').onchange = () => scheduleAutoSave(true);
+$('targetSecInput').onchange = () => scheduleAutoSave(true);
+$('voDirectionInput').oninput = () => scheduleAutoSave(false);
+$('bgmToggle').onchange = e => { bgmEnabled = !!e.target.checked; scheduleAutoSave(true); };
+
+// AI Step 3 & 4: Generate Video Plan
+$('generatePlanBtn').onclick = async () => {
+  if (aiBusy) return;
+  const scriptText = ($('script').value || '').trim();
+  if (!scriptText) { $('planStatus').textContent = 'Paste your complete Hindi script first.'; return; }
+  aiBusy = true;
+  $('generatePlanBtn').disabled = true;
+  $('planStatusBadge').className = 'badge warn'; $('planStatusBadge').textContent = 'Processing…';
+  $('planStatus').textContent = 'Analyzing Hindi script and planning dynamic scenes & shots…';
+  try {
+    const plan = await ScenePlannerService.analyzeScript(scriptText, targetDuration());
+    scenes.forEach(sc => sc.shots.forEach(sh => revokeImage(sh.image)));
+    scenes = plan.scenes.map(sc => createScene(sc.caption || '', (sc.shots || []).map(sh => createShot({
+      note: sh.description || sh.action || '',
+      prompt: sh.imagePrompt || sh.description || '',
+      pose: sh.pose || '', expression: sh.expression || '', action: sh.action || '',
+      background: sh.background || '', cameraAngle: sh.cameraAngle || '',
+      duration: clampDuration(sh.durationSec || 3),
+      motion: MOTIONS.some(m => m.value === sh.motion) ? sh.motion : 'zoom',
+      genStatus: 'waiting'
+    })), { visualSummary: sc.visualSummary || '', mood: sc.mood || '' }));
+
+    aiPlanSummary = plan.summary || '';
+    if (plan.voiceDirection) $('voDirectionInput').value = plan.voiceDirection;
+    fitDurationsToTotal(targetDuration());
+    flatIndex = 0;
+    approvalStatus = 'needs_approval';
+    updateApprovalUI();
+    renderScenes();
+    renderCurrentPreview(0);
+    await scheduleAutoSave(true);
+    const totalShots = getTimeline().items.length;
+    $('planStatusBadge').className = 'badge ok'; $('planStatusBadge').textContent = 'Completed';
+    $('planStatus').textContent = 'Created ' + scenes.length + ' scenes with ' + totalShots + ' dynamic shots! ' + (aiPlanSummary ? aiPlanSummary : '');
+  } catch (err) {
+    $('planStatusBadge').className = 'badge err'; $('planStatusBadge').textContent = 'Failed';
+    $('planStatus').textContent = 'Video plan failed: ' + describeError(err);
+  } finally {
+    aiBusy = false;
+    $('generatePlanBtn').disabled = false;
+  }
+};
+
+// Manual Split preserved
+function buildScenesFromScript() {
+  const s = $('script').value.trim(); if (!s) return;
+  stopPreview(); scenes.forEach(sc => sc.shots.forEach(sh => revokeImage(sh.image)));
+  scenes = splitScript(s).map(text => createScene(text));
+  flatIndex = 0; $('replaceConfirm').classList.remove('show');
+  renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true);
+}
+$('make').onclick = () => {
+  if (!$('script').value.trim()) { $('status').textContent = 'Paste script first.'; return; }
+  if (scenes.length && scenes.some(sc => sc.shots.some(sh => !!sh.image))) $('replaceConfirm').classList.add('show');
+  else buildScenesFromScript();
+};
+$('confirmReplace').onclick = () => buildScenesFromScript();
+$('cancelReplace').onclick = () => $('replaceConfirm').classList.remove('show');
+
+$('addScene').onclick = () => { stopPreview(); scenes.push(createScene('')); renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true); };
+
+// Step 5: Generate All Images
+$('genAllImagesBtn').onclick = () => {
+  const pairs = [];
+  scenes.forEach((scene, si) => scene.shots.forEach((shot, shi) => {
+    if (!shot.image) pairs.push({ scene, shot, si, shi });
+  }));
+  if (!pairs.length) {
+    $('imgGenStatus').textContent = 'All shots already have images! Use per-shot "↻ AI Gen" or "↻ Regen Scene" to regenerate specific ones.';
+    return;
+  }
+  generateBatchShots(pairs, 'Generate All Images');
+};
+
+// Step 6: Preview 1 & Auto-fit
+$('prev').onclick = () => { const tl = getTimeline(); if (!tl.items.length) return; stopPreview(); flatIndex = (flatIndex - 1 + tl.items.length) % tl.items.length; renderCurrentPreview(0); };
+$('next').onclick = () => { const tl = getTimeline(); if (!tl.items.length) return; stopPreview(); flatIndex = (flatIndex + 1) % tl.items.length; renderCurrentPreview(0); };
+$('playPreview').onclick = () => { if (previewPlaying) stopPreview(); else startPreview(false); };
+$('autoFitDurationBtn').onclick = () => {
+  const target = voiceover && voiceover.duration > 3 ? voiceover.duration : targetDuration();
+  fitDurationsToTotal(target);
+  renderScenes(); renderCurrentPreview(0); scheduleAutoSave(true);
+  $('status').textContent = 'Auto-fitted shot durations to ' + target.toFixed(1) + 's total.';
+};
+
+// Step 7: AI Hindi Voiceover
+$('genVoBtn').onclick = async () => {
+  if (aiBusy) return;
+  aiBusy = true;
+  $('genVoBtn').disabled = true;
+  $('voBadge').className = 'badge warn'; $('voBadge').textContent = 'Processing…';
+  $('voStatus').textContent = 'Generating Hindi AI voiceover and verifying audio…';
+  try {
+    const vo = await VoiceoverService.generateHindiVoiceover($('script').value, $('voDirectionInput').value);
+    if (voiceover && voiceover.url) revokeImage(voiceover);
+    voiceover = vo;
+    // Sync timeline smoothly to actual spoken duration (never deleting spoken words!)
+    if (vo.duration > 40) {
+      $('voStatus').textContent = 'Voiceover generated (' + vo.duration.toFixed(1) + 's — longer than 40s target). Shot pacing adjusted to keep every spoken word; shorten script if you want 30–40s.';
+      fitDurationsToTotal(vo.duration);
+    } else {
+      $('voStatus').textContent = 'Hindi voiceover ready (' + vo.duration.toFixed(1) + 's, verified non-silent). Timeline synced!';
+      fitDurationsToTotal(Math.max(vo.duration, 10));
+    }
+    invalidateApproval('Voiceover regenerated');
+    updateVoiceoverUI(); renderScenes(); renderCurrentPreview(0); await scheduleAutoSave(true);
+  } catch (err) {
+    $('voBadge').className = 'badge err'; $('voBadge').textContent = 'Failed';
+    $('voStatus').textContent = 'Voiceover failed: ' + describeError(err);
+  } finally {
+    aiBusy = false;
+    $('genVoBtn').disabled = false;
+  }
+};
+
+// Step 8: Preview 2 (With Audio)
+$('playFinalPreviewBtn').onclick = () => startPreview(true);
+$('stopFinalPreviewBtn').onclick = () => stopPreview();
+
+// Step 9: Approval & Targeted Revisions
+$('approveBtn').onclick = () => {
+  const tl = getTimeline();
+  if (!tl.items.length || tl.items.some(x => !x.shot.image)) {
+    $('revisionStatus').textContent = 'Every shot needs an image before approving final export.';
+    return;
+  }
+  approvalStatus = 'approved';
+  updateApprovalUI();
+  updateWorkflowStrip();
+  scheduleAutoSave(true);
+  $('revisionStatus').textContent = '✅ Final video approved! Step 10 MP4 Export is now unlocked.';
+};
+
+$('applyRevisionBtn').onclick = async () => {
+  if (aiBusy) return;
+  const instruction = ($('revisionInput').value || '').trim();
+  if (!instruction) { $('revisionStatus').textContent = 'Type your change request first.'; return; }
+  if (!scenes.length) { $('revisionStatus').textContent = 'Create a video plan first.'; return; }
+
+  aiBusy = true; $('applyRevisionBtn').disabled = true;
+  $('revisionStatus').textContent = 'Analyzing your revision instruction…';
+  try {
+    const rev = await RevisionService.planRevision(instruction);
+    const toRegen = [];
+
+    if (Array.isArray(rev.captionUpdates)) {
+      rev.captionUpdates.forEach(u => {
+        if (scenes[u.sceneIndex] && u.caption) scenes[u.sceneIndex].text = u.caption;
+      });
+    }
+    if (Array.isArray(rev.shotUpdates)) {
+      rev.shotUpdates.forEach(u => {
+        const sc = scenes[u.sceneIndex];
+        const sh = sc && sc.shots[u.shotIndex];
+        if (!sh) return;
+        if (u.pose) sh.pose = u.pose;
+        if (u.expression) sh.expression = u.expression;
+        if (u.action) sh.action = u.action;
+        if (u.background) sh.background = u.background;
+        if (u.cameraAngle) sh.cameraAngle = u.cameraAngle;
+        if (u.imagePrompt) sh.prompt = u.imagePrompt;
+        if (u.motion && MOTIONS.some(m => m.value === u.motion)) sh.motion = u.motion;
+        if (u.duration) sh.duration = clampDuration(u.duration);
+        if (u.regenerateImage) toRegen.push({ scene: sc, shot: sh, si: u.sceneIndex, shi: u.shotIndex });
+      });
+    }
+
+    approvalStatus = 'needs_approval';
+    revisionHistory.push({ at: Date.now(), instruction, summary: rev.summary || 'Targeted updates applied' });
+    renderRevisionHistory();
+    updateApprovalUI();
+    renderScenes();
+    aiBusy = false;
+
+    if (toRegen.length) {
+      await generateBatchShots(toRegen, 'Revision Images');
+    }
+    if (rev.regenerateVoiceover) {
+      if (rev.newVoiceDirection) $('voDirectionInput').value = rev.newVoiceDirection;
+      $('genVoBtn').click();
+    }
+    await scheduleAutoSave(true);
+    $('revisionInput').value = '';
+    $('revisionStatus').textContent = 'Revision complete: ' + (rev.summary || 'Updated affected shots.') + ' Watch Preview 2 and approve again.';
+  } catch (err) {
+    $('revisionStatus').textContent = 'Revision failed: ' + describeError(err);
+  } finally {
+    aiBusy = false; $('applyRevisionBtn').disabled = false;
+  }
+};
+
+// Step 10: Final MP4 Export (Approval Gate Enforced!)
+$('cancelExport').onclick = () => {
+  if (!exportBusy) return;
+  cancelExportFlag = true;
+  if (activeRecorder && activeRecorder.state !== 'inactive') { try { activeRecorder.stop(); } catch (e) {} }
+};
+
+$('export').onclick = async () => {
+  if (exportBusy) return;
+  if (approvalStatus !== 'approved') { $('status').textContent = 'Click "Approve Final Video" in Step 9 before exporting.'; return; }
+  stopPreview();
+  const tl = getTimeline();
+  if (!tl.items.length || tl.items.some(x => !x.shot.image)) { $('status').textContent = 'Missing shot images. Complete all shots first.'; return; }
+  const cap = await detectMp4Capability();
+  if (cap.mode === 'webcodecs') { await exportMp4WebCodecs(tl, cap.config); return; }
+  if (cap.mode === 'mediarecorder-mp4') { exportViaMediaRecorder(tl, cap.mime, 'mp4', 'MP4 (H.264)'); return; }
+  $('status').textContent = 'No native H.264 MP4 encoder available in this browser.';
+  $('webmFallbackRow').style.display = 'block';
+};
+
+$('exportWebmBtn').onclick = () => {
+  if (exportBusy || approvalStatus !== 'approved') return;
+  stopPreview();
+  const tl = getTimeline();
+  if (!tl.items.length || tl.items.some(x => !x.shot.image)) return;
+  const webmMime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(x => typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(x));
+  if (webmMime) exportViaMediaRecorder(tl, webmMime, 'webm', 'WebM');
+};
+
+$('testStorageBtn').onclick = async () => {
+  const out = $('storageTestResult');
+  out.textContent = 'Testing IndexedDB on ' + location.protocol + ' …';
+  try {
+    const t0 = performance.now();
+    await openDB();
+    await idbPut(META_STORE, { ok: true, at: Date.now() }, '__self_test__');
+    const rb = await idbGet(META_STORE, '__self_test__');
+    await idbDelete(META_STORE, '__self_test__');
+    out.textContent = (rb && rb.ok) ? ('✅ Passed in ' + Math.round(performance.now() - t0) + ' ms.') : '❌ Unexpected read-back.';
+  } catch (err) {
+    out.textContent = '❌ Failed: ' + describeError(err);
+  }
+};
+
+// Boot
+updateOriginNotice();
+updateApprovalUI();
+updateSummaryAndPreviewUI();
+drawFrame(null, 0);
+initStorageAndMigrate();
+window.addEventListener('load', () => setTimeout(detectMp4Capability, 120));
+</script>
+</body>
+</html>
