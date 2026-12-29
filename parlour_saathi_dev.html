@@ -8924,6 +8924,17 @@
 
       applyLanguage() {
         const lang = this.state.language || "en";
+        const prevLang = this._lastAppliedAppLang;
+        if (prevLang !== lang) {
+          this._recPreviewLangManual = false;
+          if (this.state.whatsappConfig) {
+            this.state.whatsappConfig.previewLang = lang;
+          }
+          this._lastAppliedAppLang = lang;
+          if (prevLang !== undefined) {
+            StorageService.save(this.state);
+          }
+        }
         document.documentElement.lang = lang;
         document.getElementById("quickLangLabel").textContent =
           lang === "mr" ? "मराठी" : lang === "hi" ? "हिन्दी" : "EN";
