@@ -4329,6 +4329,8 @@
        Never store or accept service_role / secret keys in frontend code.
        ============================================================ */
     const SUPA_CONFIG_KEY = "parlour_saathi_supabase_config";
+    const DEFAULT_SUPABASE_URL = "https://deatxksjeqmtocqiwoae.supabase.co";
+    const DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1h7Vn31Ytc4Axo2jINVpeQ_7QjYPrqR";
 
     /* ============================================================
        V16 DIAGNOSTICS (LOCAL-ONLY, STRICT ALLOW-LIST, NON-BLOCKING)
@@ -4450,16 +4452,30 @@
       loadConfig() {
         try {
           const raw = localStorage.getItem(SUPA_CONFIG_KEY);
-          if (!raw) return { url: "", publishableKey: "", role: "owner", customerParlourId: "" };
+          if (!raw) {
+            return {
+              url: DEFAULT_SUPABASE_URL,
+              publishableKey: DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+              role: "owner",
+              customerParlourId: ""
+            };
+          }
           const parsed = JSON.parse(raw);
+          const storedUrl = String(parsed?.url || "").trim();
+          const storedKey = String(parsed?.publishableKey || "").trim();
           return {
-            url: String(parsed.url || "").trim(),
-            publishableKey: String(parsed.publishableKey || "").trim(),
-            role: parsed.role === "customer" ? "customer" : "owner",
-            customerParlourId: String(parsed.customerParlourId || "").trim()
+            url: storedUrl || DEFAULT_SUPABASE_URL,
+            publishableKey: storedKey || DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+            role: parsed?.role === "customer" ? "customer" : "owner",
+            customerParlourId: String(parsed?.customerParlourId || "").trim()
           };
         } catch {
-          return { url: "", publishableKey: "", role: "owner", customerParlourId: "" };
+          return {
+            url: DEFAULT_SUPABASE_URL,
+            publishableKey: DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+            role: "owner",
+            customerParlourId: ""
+          };
         }
       },
 
