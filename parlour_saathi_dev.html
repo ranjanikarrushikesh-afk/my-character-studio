@@ -4450,6 +4450,7 @@
       activeParlourId: null,
       activeMemberRole: null,
       activeProfile: null,
+      ownerContext: null,
       capabilities: null,
 
       loadConfig() {
@@ -4502,6 +4503,7 @@
         this.activeParlourId = null;
         this.activeMemberRole = null;
         this.activeProfile = null;
+        this.ownerContext = null;
         this.capabilities = null;
         this.userRole = null;
       },
@@ -4748,6 +4750,7 @@
         this.activeParlourId = null;
         this.activeMemberRole = null;
         this.activeProfile = null;
+        this.ownerContext = null;
         this.capabilities = null;
         this.userRole = null;
       },
@@ -4867,8 +4870,9 @@
           this.activeParlourId = null;
           this.activeMemberRole = null;
           this.activeProfile = null;
+          this.ownerContext = null;
           this.capabilities = null;
-          return { hasOwner: false, hasCustomer: false, ownerMember: null, profile: null };
+          return { hasOwner: false, hasCustomer: false, ownerMember: null, ownerBranches: [], profile: null };
         }
         // Independent per-query timeouts & AbortControllers (no shared mask)
         const [ownerRes, profileRes] = await Promise.allSettled([
@@ -4889,10 +4893,11 @@
           throw err;
         }
         const ownerMember = ownerRes.value || null;
+        const ownerBranches = Array.isArray(this.ownerContext?.branches) ? this.ownerContext.branches : [];
         const profile = profileRes.value || null;
-        const hasOwner = Boolean(ownerMember && ownerMember.parlour_id);
+        const hasOwner = Boolean((ownerMember && ownerMember.parlour_id) || ownerBranches.length > 0);
         const hasCustomer = this.isCustomerProfileComplete(profile);
-        this.capabilities = { hasOwner, hasCustomer, ownerMember, profile };
+        this.capabilities = { hasOwner, hasCustomer, ownerMember, ownerBranches, ownerContext: this.ownerContext, profile };
         return this.capabilities;
       },
 
@@ -5050,11 +5055,13 @@
         this.clearSessionState();
       },
 
-      // Identify owner's parlour strictly via parlour_members (RLS-protected).
-      // MVP safety: never silently pick one if multiple memberships exist.
-      async resolveOwnerParlour(isCurrentAttempt = null) {
-        if (!this.client || !this.session?.user?.id) return null;
-        const userId = this.session.user.id;
+      // Read organization and branch memberships through the field-limited owner-context RPC.
+      // This is discovery only; every write RPC independently re-checks authorization.
+      async getMyOwnerContext(isCurrentAttempt = null) {
+        if (!this.client || !this.session?.user?.id) {
+          this.ownerContext = { raw: null, branches: [] };
+          return this.ownerContext;
+        }
         const maxAttempts = 1 + (this.AUTH_MAX_RETRIES || 0);
         let lastErr = null;
         for (let attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -5062,15 +5069,12 @@
           const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
           this.trackAuthController(controller);
           try {
-            let query = this.client
-              .from("parlour_members")
-              .select("parlour_id, role")
-              .eq("user_id", userId);
-            if (controller && query && typeof query.abortSignal === "function") {
-              query = query.abortSignal(controller.signal);
+            let request = this.client.rpc("get_my_owner_context");
+            if (controller && request && typeof request.abortSignal === "function") {
+              request = request.abortSignal(controller.signal);
             }
             const { data, error } = await this.withTimeout(
-              query,
+              request,
               this.AUTH_TIMEOUT_MS,
               "resolveOwnerParlour",
               controller
@@ -5080,35 +5084,73 @@
               error.operation = error.operation || "resolveOwnerParlour";
               throw error;
             }
-            const rows = Array.isArray(data) ? data.filter(r => r && r.parlour_id) : [];
-            if (rows.length > 1) {
+            const raw = typeof data === "string" ? JSON.parse(data) : data;
+            if (!raw || typeof raw !== "object") {
+              throw new Error("Owner branch context returned an invalid response.");
+            }
+            const byId = new Map();
+            const addBranch = (branch, organization = {}) => {
+              const parlourId = String(branch?.parlour_id || "").trim();
+              if (!this.isUuid(parlourId) || branch?.status === "suspended") return;
+              const role = String(branch?.branch_role || branch?.role || organization?.role || "").trim();
+              if (!role) return;
+              const candidate = {
+                parlour_id: parlourId,
+                organization_id: branch?.organization_id || organization?.organization_id || null,
+                organization_name: organization?.organization_name || "",
+                organization_role: organization?.role || null,
+                name: String(branch?.name || "Parlour branch"),
+                status: String(branch?.status || "draft"),
+                role
+              };
+              const prior = byId.get(parlourId);
+              if (!prior || (candidate.role === "owner" && prior.role !== "owner")) byId.set(parlourId, candidate);
+            };
+            (Array.isArray(raw.organization_memberships) ? raw.organization_memberships : []).forEach(org => {
+              if (org?.organization_status !== "active") return;
+              const orgRole = String(org?.role || "");
+              if (!["org_owner", "org_admin"].includes(orgRole)) return;
+              (Array.isArray(org.branches) ? org.branches : []).forEach(branch => {
+                addBranch(branch, {
+                  organization_id: org.organization_id,
+                  organization_name: org.organization_name,
+                  role: orgRole
+                });
+              });
+            });
+            (Array.isArray(raw.direct_branch_memberships) ? raw.direct_branch_memberships : []).forEach(branch => addBranch(branch));
+            const branches = Array.from(byId.values()).sort((a, b) =>
+              a.organization_name.localeCompare(b.organization_name) || a.name.localeCompare(b.name)
+            );
+            this.ownerContext = { raw, branches };
+            if (branches.length !== 1) {
               this.activeParlourId = null;
               this.activeMemberRole = null;
-              const multiErr = new Error("Multiple parlour memberships were found for this account. Please contact support to select your active parlour.");
-              multiErr.code = "MULTI_PARLOUR";
-              multiErr.memberships = rows;
-              throw multiErr;
+              return this.ownerContext;
             }
-            if (rows.length === 1) {
-              this.activeParlourId = rows[0].parlour_id;
-              this.activeMemberRole = rows[0].role || "owner";
-              return rows[0];
-            }
-            this.activeParlourId = null;
-            this.activeMemberRole = null;
-            return null;
+            this.activeParlourId = branches[0].parlour_id;
+            this.activeMemberRole = branches[0].role;
+            return this.ownerContext;
           } catch (err) {
             lastErr = err;
-            if (err?.code === "MULTI_PARLOUR") throw err;
             const isTransient = err?.code === "TIMEOUT" || /network|fetch|aborted|timeout/i.test(String(err?.message || ""));
             if (typeof isCurrentAttempt === "function" && !isCurrentAttempt()) return null;
             if (!isTransient || attempt >= maxAttempts) throw lastErr;
-            await new Promise(r => setTimeout(r, this.AUTH_RETRY_DELAY_MS || 350));
+            await new Promise(resolve => setTimeout(resolve, this.AUTH_RETRY_DELAY_MS || 350));
           } finally {
             this.releaseAuthController(controller);
           }
         }
-        throw lastErr || new Error("Failed to check parlour membership.");
+        throw lastErr || new Error("Failed to load owner branch context.");
+      },
+
+      // Backward-compatible resolver: auto-select only when exactly one authorized branch exists.
+      async resolveOwnerParlour(isCurrentAttempt = null) {
+        const context = await this.getMyOwnerContext(isCurrentAttempt);
+        if (!context || (typeof isCurrentAttempt === "function" && !isCurrentAttempt())) return null;
+        if (context.branches.length !== 1) return null;
+        const branch = context.branches[0];
+        return { parlour_id: branch.parlour_id, role: branch.role, organization_id: branch.organization_id, name: branch.name, status: branch.status };
       },
 
       buildParlourSlug(name) {
@@ -7518,6 +7560,42 @@
         return err?.message || String(err);
       },
 
+      async chooseOwnerBranch(branches) {
+        const options = Array.isArray(branches) ? branches : [];
+        if (!options.length) return null;
+        if (options.length === 1) return options[0];
+        return new Promise(resolve => {
+          let settled = false;
+          const finish = branch => {
+            if (settled) return;
+            settled = true;
+            this.closeModal();
+            resolve(branch || null);
+          };
+          const body = `
+            <div class="small muted mb-3">या खात्याला अनेक शाखांचा प्रवेश आहे. पुढे जाण्यासाठी शाखा निवडा.</div>
+            <div style="display:grid;gap:10px;">
+              ${options.map((branch, index) => `
+                <button type="button" class="btn btn-outline" data-owner-branch-index="${index}" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px;height:auto;">
+                  <strong>${Utils.esc(branch.name || "Parlour branch")}</strong>
+                  <span class="small muted">${Utils.esc(branch.organization_name || "Independent branch")} · ${Utils.esc(String(branch.role || "").replace(/_/g, " "))}</span>
+                  <span class="small muted">${Utils.esc(branch.status || "draft")}</span>
+                </button>
+              `).join("")}
+            </div>
+          `;
+          const footer = `<button type="button" class="btn btn-outline" style="width:100%;" id="ownerBranchCancel">${Utils.esc(this.t("close"))}</button>`;
+          this.openModal("Select a branch / शाखा निवडा", body, footer);
+          document.querySelectorAll("[data-owner-branch-index]").forEach(button => {
+            button.addEventListener("click", () => {
+              const index = Number(button.getAttribute("data-owner-branch-index"));
+              finish(Number.isInteger(index) ? options[index] : null);
+            });
+          });
+          document.getElementById("ownerBranchCancel")?.addEventListener("click", () => finish(null));
+        });
+      },
+
       async enterAuthorizedMode(mode, options = {}) {
         const isCurrentAttempt = typeof options.isCurrentAttempt === "function" ? options.isCurrentAttempt : null;
         if (!SupabaseService.session) {
@@ -7530,7 +7608,18 @@
             : null;
           try {
             if (!member) {
-              member = await SupabaseService.resolveOwnerParlour(isCurrentAttempt);
+              let branches = Array.isArray(SupabaseService.capabilities?.ownerBranches)
+                ? SupabaseService.capabilities.ownerBranches
+                : [];
+              if (!branches.length && SupabaseService.ownerContext?.branches?.length) branches = SupabaseService.ownerContext.branches;
+              if (branches.length > 1) {
+                member = await this.chooseOwnerBranch(branches);
+                if (!member) return false;
+              } else if (branches.length === 1) {
+                member = branches[0];
+              } else {
+                member = await SupabaseService.resolveOwnerParlour(isCurrentAttempt);
+              }
             }
           } catch (err) {
             if (isCurrentAttempt && !isCurrentAttempt()) return false;
@@ -7539,6 +7628,7 @@
             if (SupabaseService.capabilities) {
               SupabaseService.capabilities.hasOwner = false;
               SupabaseService.capabilities.ownerMember = null;
+              SupabaseService.capabilities.ownerBranches = [];
             }
             this.showAuthScreen(this.formatAuthError(err) || this.t("supaNoMemberErr"), false, false);
             return false;
@@ -7550,15 +7640,21 @@
             if (SupabaseService.capabilities) {
               SupabaseService.capabilities.hasOwner = false;
               SupabaseService.capabilities.ownerMember = null;
+              SupabaseService.capabilities.ownerBranches = [];
             }
             this.showAuthScreen("", false, false);
             this.openOwnerOnboardingModal();
             return false;
           }
+          SupabaseService.activeParlourId = member.parlour_id;
+          SupabaseService.activeMemberRole = member.role || "owner";
           SupabaseService.capabilities = {
             ...(SupabaseService.capabilities || {}),
             hasOwner: true,
-            ownerMember: member
+            ownerMember: member,
+            ownerBranches: Array.isArray(SupabaseService.capabilities?.ownerBranches)
+              ? SupabaseService.capabilities.ownerBranches
+              : [member]
           };
           this.ensureOwnerStateScopedToParlour(member.parlour_id);
           SupabaseService.setActiveMode("owner");
@@ -8529,6 +8625,7 @@
                 SupabaseService.activeParlourId = null;
                 SupabaseService.activeMemberRole = null;
                 SupabaseService.activeProfile = null;
+                SupabaseService.ownerContext = null;
                 SupabaseService.capabilities = null;
                 SupabaseService.userRole = null;
                 const res = await SupabaseService.signIn(email, pass, isCurrentAttempt);
