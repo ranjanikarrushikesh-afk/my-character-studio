@@ -150,6 +150,9 @@ begin
   if v_status not in ('pending','confirmed','completed','cancelled') then
     raise exception 'Invalid appointment status.';
   end if;
+  if length(coalesce(p_notes, '')) > 1000 then
+    raise exception 'Booking notes are too long.';
+  end if;
 
   if p_appointment_id is not null then
     select a.*
@@ -166,6 +169,10 @@ begin
 
     if v_appointment.status in ('completed','cancelled') then
       raise exception 'Completed or cancelled appointments cannot be edited.';
+    end if;
+    if (v_appointment.status = 'pending' and v_status = 'completed')
+       or (v_appointment.status = 'confirmed' and v_status = 'pending') then
+      raise exception 'This appointment status transition is not allowed.';
     end if;
 
     select coalesce(
@@ -269,8 +276,11 @@ begin
     raise exception 'One or more selected services are inactive or do not belong to this parlour.';
   end if;
 
-  if v_duration < 1 or v_duration > 1440 then
+  if v_duration < 1 or v_duration > 720 then
     raise exception 'The selected services have an invalid total duration.';
+  end if;
+  if v_status in ('completed','cancelled') then
+    raise exception 'To complete or cancel an existing booking, use its status action without changing booking details.';
   end if;
 
   v_expected_end := p_start_time + make_interval(mins => v_duration);
@@ -411,7 +421,7 @@ begin
 
   if not v_secdef
      or not ('search_path=pg_catalog, public, auth, pg_temp' = any(v_search_path))
-     or v_anon or v_public or not v_authenticated then
+     or v_anon or not v_authenticated then
     raise exception 'Migration 05 verification failed: SECURITY DEFINER, search_path, or execute ACL mismatch.';
   end if;
 end
@@ -424,7 +434,11 @@ select jsonb_build_object(
   'security_definer', (select prosecdef from pg_proc where oid = to_regprocedure('public.save_owner_booking(uuid,uuid,text,text,date,time without time zone,time without time zone,numeric,text,text,jsonb)')),
   'search_path', (select proconfig from pg_proc where oid = to_regprocedure('public.save_owner_booking(uuid,uuid,text,text,date,time without time zone,time without time zone,numeric,text,text,jsonb)')),
   'anon_execute', has_function_privilege('anon', to_regprocedure('public.save_owner_booking(uuid,uuid,text,text,date,time without time zone,time without time zone,numeric,text,text,jsonb)'), 'EXECUTE'),
-  'public_execute', has_function_privilege('public', to_regprocedure('public.save_owner_booking(uuid,uuid,text,text,date,time without time zone,time without time zone,numeric,text,text,jsonb)'), 'EXECUTE'),
+  'public_execute', exists (
+    select 1 from pg_proc p, lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) ax
+    where p.oid = to_regprocedure('public.save_owner_booking(uuid,uuid,text,text,date,time without time zone,time without time zone,numeric,text,text,jsonb)')
+      and ax.grantee = 0 and ax.privilege_type = 'EXECUTE'
+  ),
   'authenticated_execute', has_function_privilege('authenticated', to_regprocedure('public.save_owner_booking(uuid,uuid,text,text,date,time without time zone,time without time zone,numeric,text,text,jsonb)'), 'EXECUTE'),
   'table_grants_changed', false,
   'table_policies_changed', false,
