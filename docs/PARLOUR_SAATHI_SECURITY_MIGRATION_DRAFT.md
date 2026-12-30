@@ -151,3 +151,60 @@ Multi-branch correction is mandatory before production: current `resolveOwnerPar
 - Platform Admin identity and authorization source.
 
 This document is a design/implementation draft, not a migration to paste into Supabase. The next executable SQL file must be generated only after the unresolved schema and RPC contract items are reconciled with the live Dev schema and current frontend.
+
+
+## 10. Follow-up preflight — confirmed frontend contracts (2026-12-31)
+
+The focused read-only Dev preflight confirms:
+- `services` columns: `id uuid PK`, `parlour_id uuid NOT NULL`, `name text NOT NULL`, `description text NULL`, `price numeric NOT NULL DEFAULT 0`, `duration_minutes int NOT NULL DEFAULT 30`, `is_active boolean DEFAULT true`, `created_at timestamptz DEFAULT now()`.
+- `parlours.organization_id` is nullable. Do not make it NOT NULL until a complete backfill and ownership mapping is separately verified.
+- Dev Storage has no buckets and no object policies. The current frontend expects `parlour-logos`; this must be created only with the agreed public-asset delivery model and matching branch-scoped policies.
+- Existing public function inventory is unchanged: onboarding RPC, five membership/access helpers, trigger functions, and the RLS auto-enable event trigger. The seven marketplace/booking RPCs below are not present yet.
+
+### Exact RPC contracts already hard-coded in the current frontend
+
+These signatures and JSON/row shapes are frontend compatibility requirements, not optional suggestions:
+
+| RPC | Frontend arguments | Expected result |
+|---|---|---|
+| `save_owner_booking` | `p_parlour_id uuid, p_appointment_id uuid|null, p_customer_name text, p_customer_phone text, p_appointment_date date, p_start_time time, p_end_time time, p_total_amount numeric, p_status text, p_notes text, p_services jsonb` | JSON/result used to persist appointment and service snapshots; must support create and update idempotently |
+| `create_customer_booking` | `p_parlour_id uuid, p_service_ids uuid[], p_booking_date date, p_start_time time, p_customer_name text, p_customer_phone text|null, p_notes text|null` | UUID appointment ID |
+| `list_public_parlours_v2` | `p_search text|null, p_limit int, p_offset int` | Rows with `id,name,address,area,city,state,pincode,latitude,longitude` only |
+| `get_public_parlour_catalog` | `p_parlour_id uuid` | JSON object `{parlour, services, business_hours}`; only published/public fields and active services |
+| `get_public_busy_slots` | `p_parlour_id uuid, p_booking_date date` | Intervals only; never customer identity, phone, notes, or appointment IDs |
+| `get_my_customer_appointments` | `p_limit int, p_offset int` | Authenticated customer's own booking rows only |
+| `cancel_customer_booking` | `p_appointment_id uuid` | Cancellation result for own eligible future pending/confirmed booking only |
+
+Additional direct frontend operations that must be moved behind secure contracts or deliberately narrowed:
+- `get_my_profile`: own profile fields `id,full_name,phone,created_at`; existing read is self-filtered.
+- `save_my_profile`: upsert own profile; never accept a different profile ID from the caller.
+- `resolve_owner_context`: replace one-branch-only `parlour_members` lookup with active organization membership + active branch memberships and an explicit branch selection. Never infer owner from local storage.
+- `get_owner_dashboard`: role-aware, branch-scoped data. Customer phone and private appointment notes must be excluded for roles that do not need them.
+- `get_publish_readiness` / `publish_parlour`: readiness must be revalidated server-side in the publish transaction; only an authorized owner/org owner can publish a draft branch.
+- `save_parlour_settings`: allowlist only real schema columns. Current frontend contains legacy optional keys such as `owner_name`, `contact_number`, and `parlour_name` that are not columns in the verified Dev schema; do not create them implicitly or write them.
+- `save_business_hours`: accept exactly seven unique weekdays (0–6), validate times/breaks, upsert by existing unique key `(parlour_id,day_of_week)`.
+- `save_service` / `delete_service`: branch-scope every service; retain historical `appointment_services` snapshots; deactivate rather than delete if referenced.
+- `upsert_branch_customer`: normalize and validate phone, unique per branch, do not allow caller to link another user's auth identity.
+- `submit_customer_review`: derive customer identity from `auth.uid()`, validate a completed appointment belonging to that customer and same branch, enforce one review per appointment, always insert `is_approved=false`.
+- Review reads: own-review and approved-public-review reads must be separated so public consumers never see unapproved content or internal customer identifiers.
+
+### Frontend security blockers confirmed
+
+1. Current frontend still directly reads/writes several RLS-protected tables. Applying restrictive table grants before replacing these calls will break onboarding extras, profile, owner dashboard, settings, services, customers, reviews, and logo workflows.
+2. Current review submission explicitly sends `is_approved=true`. This is not an authorization control; the client must be changed to call `submit_customer_review` and the database must force moderation state false.
+3. Current `resolveOwnerParlour()` does not filter `is_active=true` and throws when it finds multiple branch memberships. It must be replaced with organization-aware branch selection before multi-branch accounts are enabled.
+4. Current logo uploader expects a public URL and uses direct Storage upload/remove. Bucket creation, public delivery, object path validation, and Storage policies must be implemented together; do not create an empty public bucket as a placeholder.
+5. Current frontend includes legacy schema fallbacks for parlour settings. The server contract must use the verified real columns and preserve partial-save/retry behavior without silently dropping data or creating columns.
+
+### Migration staging decision
+
+Do not yet apply blanket table grants, table policies, or Storage policies. Implement and test in this order:
+A. Safe read RPCs and role-aware owner context.
+B. Owner writes (profile, branch settings, hours, services, customer upsert, publish).
+C. Customer booking, owner booking, busy slots, customer history/cancel.
+D. Review submission/read/moderation.
+E. Frontend migration away from direct table operations.
+F. Only after all paths are migrated: least-privilege grants, RLS policies, and Storage bucket/policies.
+G. Negative authorization tests and two-device tests.
+
+The focused preflight was read-only. No Supabase database or Storage changes were made by this follow-up.
