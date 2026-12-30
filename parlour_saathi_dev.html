@@ -4466,9 +4466,11 @@
           const parsed = JSON.parse(raw);
           const storedUrl = String(parsed?.url || "").trim();
           const storedKey = String(parsed?.publishableKey || "").trim();
+          // Never carry a Production key into this Development build.
+          // If the saved URL belongs to another project, require the Dev key to be entered again.
           return {
-            url: storedUrl || DEFAULT_SUPABASE_URL,
-            publishableKey: storedKey || DEFAULT_SUPABASE_PUBLISHABLE_KEY,
+            url: DEV_ONLY_SUPABASE_URL,
+            publishableKey: storedUrl === DEV_ONLY_SUPABASE_URL ? storedKey : "",
             role: parsed?.role === "customer" ? "customer" : "owner",
             customerParlourId: String(parsed?.customerParlourId || "").trim()
           };
