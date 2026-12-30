@@ -285,7 +285,7 @@ The migration has schema preflight, authenticated-only execute ACL, fixed search
 
 File: `supabase/dev/05_owner_booking_rpc.sql`.
 
-Status: committed to the Dev integration branch; **prepared and statically reviewed, but not yet executed in Supabase Dev**.
+Status: committed to the Dev integration branch and **successfully executed in Supabase Dev on 2026-12-31**. The one-cell verification confirmed SECURITY DEFINER, fixed search path, authenticated-only execute, anon/PUBLIC denied, and no changes to table grants, RLS policies, Storage, or existing appointment rows.
 
 It implements the existing frontend contract:
 `save_owner_booking(p_parlour_id,p_appointment_id,p_customer_name,p_customer_phone,p_appointment_date,p_start_time,p_end_time,p_total_amount,p_status,p_notes,p_services)`, returning JSON with appointment/customer IDs, status, and total.
@@ -302,4 +302,19 @@ Security and integrity controls:
 
 The migration preflights the expected schema, authorization helpers, customer uniqueness, and overlap constraint. It grants execute to authenticated only, denies anon/PUBLIC, uses SECURITY DEFINER with fixed `search_path=pg_catalog, public, auth, pg_temp`, and returns one JSON verification cell. It does not change table grants, RLS policies, Storage, or existing appointment rows.
 
-Important static-review boundary: this SQL has not been run against Dev yet. Do not execute it in Production. The frontend already calls this exact RPC signature and JSON service payload shape; browser/runtime tests remain pending.
+The frontend calls this exact RPC signature and JSON service payload shape. Browser/runtime tests remain pending; SQL verification does not by itself prove the mobile booking flow works end to end.
+
+
+## 16. Owner context RPC and multi-branch frontend selection (2026-12-31)
+
+The Dev frontend file `parlour_saathi_dev.html` was updated on branch `parlour-saathi-dev-rpc-integration` (commit `0dedddc038596eb7747a57984e638cef08c475e6`).
+
+Changes:
+- Owner membership discovery now calls the existing authenticated `get_my_owner_context()` RPC instead of directly selecting from `parlour_members`.
+- Organization owners/admins receive their active organization's branch list; direct branch memberships are included separately. Duplicate branch IDs are de-duplicated.
+- A single available branch is selected automatically. Multiple branches display an explicit branch chooser; the app does not silently select the first branch.
+- Suspended organizations and suspended branches are excluded from the selectable list. Every subsequent write RPC remains responsible for re-checking current authorization and branch scope.
+- The selected branch ID and role are applied before owner state is hydrated, preventing a prior branch's local state from being reused for another branch.
+- The owner-context RPC is informational only; it does not grant write access. No database migration or Supabase data change was made for this frontend update.
+
+Static checks confirmed the old direct `parlour_members` query is absent from the frontend and the RPC call/branch-selection flow is present. This is not yet a browser/runtime test. Validate single-branch owner login, multi-branch selection, cancel behavior, and branch-specific state on Dev before moving on to other owner operations. Do not tighten table grants/RLS or merge the PR yet.
