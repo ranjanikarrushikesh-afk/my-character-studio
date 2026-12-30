@@ -4880,7 +4880,7 @@
           this.getMyProfile(isCurrentAttempt)
         ]);
         if (typeof isCurrentAttempt === "function" && !isCurrentAttempt()) {
-          return { stale: true, hasOwner: false, hasCustomer: false, ownerMember: null, profile: null };
+          return { stale: true, hasOwner: false, hasCustomer: false, ownerMember: null, ownerBranches: [], profile: null };
         }
         if (ownerRes.status === "rejected") {
           const err = ownerRes.reason || new Error("Failed to check parlour membership.");
@@ -4945,6 +4945,7 @@
           } else {
             this.capabilities = null;
             this.activeProfile = null;
+            this.ownerContext = null;
             this.activeParlourId = null;
             this.activeMemberRole = null;
           }
@@ -5092,8 +5093,11 @@
             const addBranch = (branch, organization = {}) => {
               const parlourId = String(branch?.parlour_id || "").trim();
               if (!this.isUuid(parlourId) || branch?.status === "suspended") return;
-              const role = String(branch?.branch_role || branch?.role || organization?.role || "").trim();
-              if (!role) return;
+              const displayRole = String(branch?.branch_role || branch?.role || organization?.role || "").trim();
+              if (!displayRole) return;
+              // Organization owners inherit owner-level UI capabilities on every branch;
+              // server-side RPC authorization remains the source of truth for all writes.
+              const role = !branch?.branch_role && organization?.role === "org_owner" ? "owner" : displayRole;
               const candidate = {
                 parlour_id: parlourId,
                 organization_id: branch?.organization_id || organization?.organization_id || null,
@@ -5101,7 +5105,8 @@
                 organization_role: organization?.role || null,
                 name: String(branch?.name || "Parlour branch"),
                 status: String(branch?.status || "draft"),
-                role
+                role,
+                display_role: displayRole
               };
               const prior = byId.get(parlourId);
               if (!prior || (candidate.role === "owner" && prior.role !== "owner")) byId.set(parlourId, candidate);
@@ -7578,7 +7583,7 @@
               ${options.map((branch, index) => `
                 <button type="button" class="btn btn-outline" data-owner-branch-index="${index}" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px;height:auto;">
                   <strong>${Utils.esc(branch.name || "Parlour branch")}</strong>
-                  <span class="small muted">${Utils.esc(branch.organization_name || "Independent branch")} · ${Utils.esc(String(branch.role || "").replace(/_/g, " "))}</span>
+                  <span class="small muted">${Utils.esc(branch.organization_name || "Independent branch")} · ${Utils.esc(String(branch.display_role || branch.role || "").replace(/_/g, " "))}</span>
                   <span class="small muted">${Utils.esc(branch.status || "draft")}</span>
                 </button>
               `).join("")}
