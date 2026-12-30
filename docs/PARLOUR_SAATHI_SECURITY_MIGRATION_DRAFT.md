@@ -254,3 +254,29 @@ It adds:
 Both functions are SECURITY DEFINER with fixed search paths and authenticated-only execute ACLs. The migration does not change table grants, RLS policies, Storage, or existing appointment rows. It includes a preflight and one-cell ACL verification query.
 
 The current frontend already calls these exact RPC names and parameter names. Runtime testing remains pending after the migration is executed in Dev.
+
+
+## 14. Executable migration 03 successfully applied; migration 04 prepared (2026-12-31)
+
+Migration 03 (`supabase/dev/03_customer_history_cancel_rpc.sql`) was successfully executed in Parlour-Saathi-Dev. Verification confirmed:
+- `get_my_customer_appointments(integer,integer)` and `cancel_customer_booking(uuid)` are SECURITY DEFINER with fixed search paths.
+- Authenticated execute only; anon and PUBLIC execute denied.
+- No existing appointment rows, table grants, RLS policies, or Storage objects changed.
+
+Migration 04 file: `supabase/dev/04_customer_booking_rpc.sql`.
+
+Status: committed to the Dev integration branch; **prepared but not yet executed in Supabase Dev**.
+
+It implements the frontend's existing `create_customer_booking` contract and returns the new appointment UUID. Server-side checks include:
+- authenticated customer identity from `auth.uid()`;
+- published parlour and active organization;
+- 1–20 unique active services belonging to that branch;
+- required name and valid 10-digit phone;
+- future date/time in Asia/Kolkata;
+- same-day duration, opening hours, and break validation;
+- pending appointment plus price/duration snapshots from database service rows;
+- existing database exclusion constraint to reject concurrent overlapping bookings.
+
+Privacy safeguard: if the supplied phone already belongs to a guest customer row not linked to this authenticated user, the RPC rejects the booking rather than silently claiming that phone/history without OTP verification. Existing row is not modified. This is intentional until a verified phone-OTP/account-linking flow exists.
+
+The migration has schema preflight, authenticated-only execute ACL, fixed search path, and one-cell verification. It does not alter table grants, RLS policies, Storage, or existing appointment rows. Apply only in Dev and inspect the verification output. The frontend already calls this exact RPC signature; end-to-end runtime test remains pending.
