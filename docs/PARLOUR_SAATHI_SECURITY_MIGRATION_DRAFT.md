@@ -1,0 +1,153 @@
+# Parlour Saathi — Dev Security Migration Draft
+
+Status: DESIGN DRAFT ONLY — NOT EXECUTABLE SQL  
+Target: Supabase project `Parlour-Saathi-Dev` (`vubhtxgtyaercnjvaopx`)  
+Production project is explicitly out of scope.  
+Prepared: 2026-12-31
+
+## 1. Non-negotiable rollout rules
+
+- Do not apply this document to Production.
+- Do not run a blanket `REVOKE` or create policies until the full policy/RPC dependency matrix is reviewed.
+- Preserve existing Dev data, onboarding records, helper functions, triggers, and the tested idempotent behavior of `create_parlour_onboarding_v1`.
+- Keep all work on `parlour-saathi-dev-rpc-integration`; do not merge PR #1.
+- Every migration must be transactional where PostgreSQL permits, repeat-safe, and followed by a single-cell verification query.
+- Never expose service-role keys or WhatsApp access tokens to the browser.
+
+## 2. Current verified baseline
+
+- 12 public tables: `appointment_services`, `appointments`, `business_hours`, `customers`, `organization_members`, `organizations`, `parlour_members`, `parlours`, `profiles`, `reviews`, `services`, `whatsapp_connections`.
+- RLS is enabled on all 12 tables; no table policies currently exist.
+- No Storage buckets or Storage object policies currently exist in Dev.
+- Existing helper functions: `is_organization_member(uuid)`, `has_organization_role(uuid,text[])`, `is_parlour_member(uuid)`, `has_parlour_role(uuid,text[])`, `has_parlour_access(uuid)`.
+- Existing atomic onboarding RPC: `create_parlour_onboarding_v1(...)`; retry equality checks and no-overwrite behavior have been tested.
+- Seven frontend booking/marketplace RPCs are expected but absent: `save_owner_booking`, `create_customer_booking`, `list_public_parlours_v2`, `get_public_parlour_catalog`, `get_public_busy_slots`, `get_my_customer_appointments`, `cancel_customer_booking`.
+- Additional write RPCs are required for profile, parlour settings, business hours, services, branch customers, publish action, and customer reviews.
+- Dev currently has no Storage bucket; frontend expects `parlour-logos`.
+- Integrity preflight previously returned zero for the nine checked mismatch counters. This is a point-in-time result, not a future-write guarantee.
+
+## 3. Security design
+
+### Identity and roles
+
+- Platform Admin: separate platform-level authorization; never inferred from a parlour membership.
+- Organization roles: `org_owner`, `org_admin`; active organization membership required.
+- Branch roles: `owner`, `manager`, `receptionist`, `staff`; active branch membership required.
+- Customer: authenticated identity; can access only their own customer-linked records and eligible bookings.
+- Inactive memberships grant no access. Membership history remains auditable.
+
+### Table access strategy
+
+| Table | Intended access | Write path |
+|---|---|---|
+| profiles | Own profile only | `save_my_profile` RPC (or narrowly scoped own-row policy after column review) |
+| organizations | Active org members, own org only | Dedicated organization RPCs |
+| organization_members | Own membership visibility; org owner/admin management through RPC | Dedicated membership RPCs |
+| parlours | Branch team only; public fields never exposed through unrestricted table SELECT | Owner/settings/publish RPCs; public listing RPC |
+| parlour_members | Own membership; authorized org/branch administration | Dedicated membership RPCs |
+| services | Authorized branch team; public active services through catalogue RPC | `save_service`, `delete_service` |
+| business_hours | Authorized branch team; public hours through catalogue RPC | `save_business_hours` |
+| customers | Strict branch-scoped access; phone visibility limited by role | `upsert_branch_customer` and narrowly scoped read RPCs |
+| appointments | Branch-role-limited operational access; customer sees own bookings only | `save_owner_booking`, `create_customer_booking`, customer history/cancel RPCs |
+| appointment_services | Only through authorized appointment operations; enforce service belongs to same branch | Booking RPCs |
+| reviews | Public approved reviews only; customer sees/submits own review | `submit_customer_review`, moderation RPC |
+| whatsapp_connections | Authorized org/branch owner roles only; metadata only | Server-side connection RPC/Edge Function |
+
+Important: RLS is row-level, not column-level. Do not grant public SELECT on `parlours`, `customers`, `appointments`, or `reviews` merely because a row policy exists. Public marketplace data must come from explicit field-limited RPCs or safe views. Never return customer phone numbers, internal notes, auth IDs, WhatsApp identifiers, or owner-only settings in public payloads.
+
+### RPC requirements
+
+All SECURITY DEFINER RPCs must:
+- Set a fixed safe `search_path` (e.g. `pg_catalog, public, auth, pg_temp`, only where required).
+- Derive the actor from `auth.uid()`; never trust a caller-supplied user ID for identity.
+- Validate active membership and exact role on every write.
+- Validate that appointment, customer, service, and parlour all belong to the same branch.
+- Enforce slot overlap and booking state transitions transactionally.
+- Return only the minimum fields required by the caller.
+- Revoke execute from PUBLIC/anon by default; grant authenticated or service_role only where required.
+- Avoid returning private customer details in public availability responses.
+
+Required RPC groups:
+1. Booking: `save_owner_booking`, `create_customer_booking`, `get_my_customer_appointments`, `cancel_customer_booking`.
+2. Marketplace: `list_public_parlours_v2`, `get_public_parlour_catalog`, `get_public_busy_slots`.
+3. Profile: `save_my_profile`.
+4. Branch operations: `save_parlour_settings`, `save_business_hours`, `save_service`, `delete_service`, `upsert_branch_customer`, `publish_parlour`.
+5. Reviews: `submit_customer_review` (must insert `is_approved=false`), plus a separately authorized moderation path.
+6. Organization and branch membership administration: dedicated invite/accept/role-change/deactivate/ownership-transfer RPCs before those UI features are enabled.
+
+## 4. Data integrity work before policy rollout
+
+Preflight exact column names and current data before adding constraints. Do not assume nullable `parlours.organization_id` can be made NOT NULL.
+
+Required integrity guarantees:
+- Appointment-service links must reference a service belonging to the appointment's parlour.
+- Review appointment, when present, must belong to the same parlour as the review.
+- Customer and appointment branch IDs must match.
+- A customer booking must link to the authenticated customer identity.
+- An organization must retain at least one active `org_owner`; block deactivation/removal of the last owner.
+- A suspended organization or branch cannot accept new bookings or be newly published.
+- Service deactivation/deletion must not corrupt historical appointment snapshots.
+- Preserve existing unique indexes and tested onboarding retry semantics.
+
+## 5. Storage design
+
+- Create `parlour-logos` only after deciding the intended public delivery model.
+- Store objects under a branch-scoped path such as `<parlour_uuid>/<random_object_name>`.
+- Upload/delete authorization must verify active owner/admin authority for that exact branch.
+- Public logo delivery may be public only if logos are intentionally public business assets; otherwise use signed URLs.
+- Do not allow a caller to supply an arbitrary Storage path or delete another branch's object.
+- Keep WhatsApp secrets in server-side secrets/Vault, never in the browser or public table.
+
+## 6. Frontend migration dependencies
+
+Before enabling restrictive grants/policies, move or confirm these direct operations:
+- Profile upsert -> `save_my_profile` (or a strictly own-row policy).
+- Onboarding extras currently update `parlours` directly -> branch settings RPC; preserve explicit partial-save retry behavior.
+- Logo URL update currently writes `parlours` directly -> settings/logo RPC plus Storage authorization.
+- Publish currently performs a direct `parlours` update -> `publish_parlour`.
+- Business hours direct upsert -> `save_business_hours`.
+- Service direct upsert/deactivate/delete -> service RPCs.
+- Customer direct lookup/insert/update -> branch customer RPCs.
+- Dashboard direct reads -> role-specific read RPCs or safe scoped views; do not expose phone/notes to all branch roles.
+- Public marketplace/reviews/customer booking flows -> the seven missing RPCs and review RPC.
+
+Multi-branch correction is mandatory before production: current `resolveOwnerParlour()` assumes one branch membership and throws `MULTI_PARLOUR`; replace with organization-aware branch selection and active-membership filtering. Do not silently select an arbitrary branch.
+
+## 7. Implementation sequence
+
+1. Schema and data preflight (read-only).
+2. Add/verify integrity constraints and indexes only after data checks.
+3. Add any missing helper functions; preserve existing helpers.
+4. Implement RPCs in dependency groups and test them individually.
+5. Update frontend calls so no required workflow depends on unsafe direct writes.
+6. Apply least-privilege table grants and RLS policies.
+7. Create Storage bucket and object policies.
+8. Run negative authorization tests and two-device end-to-end tests.
+9. Review migration diff and Dev results; only then consider a separate Production release plan.
+
+## 8. Acceptance tests
+
+- Anonymous user cannot read private table columns or unpublished branches.
+- Customer A cannot read Customer B's profile, phone, appointments, or reviews.
+- Branch A cannot read or mutate Branch B's operational data.
+- Organization owner can administer only branches in their organization.
+- Branch manager/receptionist/staff permissions differ as specified; staff cannot read unnecessary phone numbers or private notes.
+- Customer can cancel only their own eligible future booking.
+- Public busy-slot response contains intervals only, never customer identity or notes.
+- A service from another branch cannot be attached to an appointment.
+- Review submission is always unapproved until authorized moderation.
+- Suspended entities cannot receive bookings or be published.
+- Last active organization owner cannot be removed.
+- Logo upload/delete is restricted to the authorized branch path.
+- Existing onboarding same-payload retry returns the same IDs; changed payload is rejected without overwriting data.
+
+## 9. Explicitly unresolved — do not guess in SQL
+
+- Exact full column definitions for every table, especially `services` and optional parlour columns.
+- Whether public logos should use public bucket delivery or signed URLs.
+- Final staff phone/notes visibility and whether staff assignment is required before staff access is enabled.
+- Exact organization invitation and branch membership UI flows.
+- Final RPC signatures and response JSON contracts matched to the current frontend.
+- Platform Admin identity and authorization source.
+
+This document is a design/implementation draft, not a migration to paste into Supabase. The next executable SQL file must be generated only after the unresolved schema and RPC contract items are reconciled with the live Dev schema and current frontend.
