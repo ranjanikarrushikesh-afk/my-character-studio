@@ -66,7 +66,7 @@ select jsonb_pretty(jsonb_build_object(
     ) order by c.table_name)
     from information_schema.tables c
     left join pg_class pc on pc.relname = c.table_name
-    left join pg_namespace pn on pn.oid = pc.relnamespace and pn.nspname = 'public'
+      and pc.relnamespace = (select oid from pg_namespace where nspname = 'public')
     where c.table_schema = 'public' and c.table_type = 'BASE TABLE'
   ), '[]'::jsonb),
   'functions', coalesce((
