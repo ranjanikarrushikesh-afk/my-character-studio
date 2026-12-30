@@ -214,7 +214,7 @@ The focused preflight was read-only. No Supabase database or Storage changes wer
 
 File: `supabase/dev/01_safe_read_rpc_foundation.sql`.
 
-Status: committed to the Dev integration branch; **not yet executed in Supabase Dev**.
+Status: committed to the Dev integration branch and **successfully executed in Supabase Dev on 2026-12-31**. The one-cell verification confirmed all four functions, fixed search paths, SECURITY DEFINER, anon/authenticated ACLs, and no changes to table grants, policies, or Storage.
 
 It creates four SECURITY DEFINER functions with fixed search paths and explicit execute ACLs:
 - `list_public_parlours_v2(text,integer,integer)`: published branch directory, limited public fields, bounded pagination.
@@ -223,3 +223,19 @@ It creates four SECURITY DEFINER functions with fixed search paths and explicit 
 - `get_my_owner_context()`: authenticated user's active organization memberships and branch memberships for explicit branch selection; informational only, never a substitute for authorization checks in write RPCs.
 
 The migration has a schema preflight, transaction, explicit function ACLs, and one-cell JSON verification query. It deliberately does not change table grants, RLS policies, existing data, triggers, or Storage. Static file review confirmed those boundaries. Apply only to the isolated Dev project; inspect the single-cell verification result before any frontend integration.
+
+
+## 12. Executable migration 02 and review frontend integration (2026-12-31)
+
+File: `supabase/dev/02_review_security_rpc.sql`.
+
+Status: committed to the Dev integration branch and **successfully executed in Supabase Dev**. The one-cell verification confirmed:
+- `get_my_submitted_reviews()`: authenticated only; no anon or PUBLIC execute.
+- `get_public_parlour_reviews(uuid)`: anon/authenticated execute; no PUBLIC execute; returns approved reviews only and omits customer and appointment identifiers.
+- `submit_customer_review(uuid,uuid,integer,text)`: authenticated only; no anon or PUBLIC execute; derives customer identity from `auth.uid()`, requires the caller to own a completed appointment at the specified branch, and inserts with `is_approved=false`.
+- All three functions are SECURITY DEFINER with fixed `search_path=pg_catalog, public, auth, pg_temp`.
+- No existing review rows, table grants, RLS policies, or Storage objects were changed.
+
+Frontend file `parlour_saathi_dev.html` was updated on this branch to route all three review operations through these RPCs. Direct `reviews` table reads/inserts were removed from the reviewed service block; client-supplied `is_approved=true` was removed. The submit handler unwraps the table-returning RPC's first row and preserves duplicate-review error handling. Public review rendering only uses rating/comment/date fields and does not require the omitted identifiers.
+
+Important: this is a code/static integration checkpoint, not an end-to-end runtime test. The Dev frontend has not yet been tested on both devices against these RPCs. Do not tighten table grants or RLS until remaining direct operations are migrated and tested.
