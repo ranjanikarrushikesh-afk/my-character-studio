@@ -260,7 +260,7 @@ select jsonb_build_object(
       'search_path', p.proconfig,
       'anon_execute', has_function_privilege('anon', p.oid, 'EXECUTE'),
       'authenticated_execute', has_function_privilege('authenticated', p.oid, 'EXECUTE'),
-      'public_execute', has_function_privilege('public', p.oid, 'EXECUTE')
+      'public_execute', exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) ax where ax.grantee = 0 and ax.privilege_type = 'EXECUTE')
     ) order by p.proname)
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
