@@ -307,7 +307,7 @@ The frontend calls this exact RPC signature and JSON service payload shape. Brow
 
 ## 16. Owner context RPC and multi-branch frontend selection (2026-12-31)
 
-The Dev frontend file `parlour_saathi_dev.html` was updated on branch `parlour-saathi-dev-rpc-integration` (commit `0dedddc038596eb7747a57984e638cef08c475e6`).
+The Dev frontend file `parlour_saathi_dev.html` was updated on branch `parlour-saathi-dev-rpc-integration` (commit `2fe41bb1f3e805b3296a2b778258f46dee5bbbac`).
 
 Changes:
 - Owner membership discovery now calls the existing authenticated `get_my_owner_context()` RPC instead of directly selecting from `parlour_members`.
