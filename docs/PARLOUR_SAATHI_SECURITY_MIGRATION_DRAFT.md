@@ -239,3 +239,18 @@ Status: committed to the Dev integration branch and **successfully executed in S
 Frontend file `parlour_saathi_dev.html` was updated on this branch to route all three review operations through these RPCs. Direct `reviews` table reads/inserts were removed from the reviewed service block; client-supplied `is_approved=true` was removed. The submit handler unwraps the table-returning RPC's first row and preserves duplicate-review error handling. Public review rendering only uses rating/comment/date fields and does not require the omitted identifiers.
 
 Important: this is a code/static integration checkpoint, not an end-to-end runtime test. The Dev frontend has not yet been tested on both devices against these RPCs. Do not tighten table grants or RLS until remaining direct operations are migrated and tested.
+
+
+## 13. Executable migration 03 prepared — customer history and cancellation (2026-12-31)
+
+File: `supabase/dev/03_customer_history_cancel_rpc.sql`.
+
+Status: committed to the Dev integration branch; **prepared but not yet executed in Supabase Dev**.
+
+It adds:
+- `get_my_customer_appointments(integer,integer)`: authenticated customer's own appointments only, including service price/duration snapshots and branch name. Customer identity is derived from `auth.uid()`; pagination is bounded.
+- `cancel_customer_booking(uuid)`: locks the matching appointment, verifies it belongs to the authenticated customer, permits only future `pending`/`confirmed` bookings, and changes status to `cancelled`. The future-time check uses `Asia/Kolkata` local time.
+
+Both functions are SECURITY DEFINER with fixed search paths and authenticated-only execute ACLs. The migration does not change table grants, RLS policies, Storage, or existing appointment rows. It includes a preflight and one-cell ACL verification query.
+
+The current frontend already calls these exact RPC names and parameter names. Runtime testing remains pending after the migration is executed in Dev.
