@@ -280,3 +280,26 @@ It implements the frontend's existing `create_customer_booking` contract and ret
 Privacy safeguard: if the supplied phone already belongs to a guest customer row not linked to this authenticated user, the RPC rejects the booking rather than silently claiming that phone/history without OTP verification. Existing row is not modified. This is intentional until a verified phone-OTP/account-linking flow exists.
 
 The migration has schema preflight, authenticated-only execute ACL, fixed search path, and one-cell verification. It does not alter table grants, RLS policies, Storage, or existing appointment rows. Apply only in Dev and inspect the verification output. The frontend already calls this exact RPC signature; end-to-end runtime test remains pending.
+
+## 15. Executable migration 05 prepared — owner booking RPC (2026-12-31)
+
+File: `supabase/dev/05_owner_booking_rpc.sql`.
+
+Status: committed to the Dev integration branch; **prepared and statically reviewed, but not yet executed in Supabase Dev**.
+
+It implements the existing frontend contract:
+`save_owner_booking(p_parlour_id,p_appointment_id,p_customer_name,p_customer_phone,p_appointment_date,p_start_time,p_end_time,p_total_amount,p_status,p_notes,p_services)`, returning JSON with appointment/customer IDs, status, and total.
+
+Security and integrity controls:
+- requires an authenticated user and an active organization or authorized branch membership (owner, manager, receptionist);
+- locks and verifies an existing appointment belongs to the requested branch before update;
+- derives customer records only within the selected branch and never accepts a client-supplied customer/user ID;
+- validates service IDs against active services in that same branch; ignores client-submitted prices/durations and computes amount, duration, and service snapshots from database rows;
+- validates future schedule, opening hours, break time, and same-day duration for new/changed bookings;
+- relies on the existing `appointments_no_overlapping_bookings` exclusion constraint for concurrent collision protection;
+- supports status-only owner actions while preserving historical service snapshots, including services deactivated after booking; prevents invalid status transitions and only permits completion after scheduled end time;
+- rejects edits to completed/cancelled appointments.
+
+The migration preflights the expected schema, authorization helpers, customer uniqueness, and overlap constraint. It grants execute to authenticated only, denies anon/PUBLIC, uses SECURITY DEFINER with fixed `search_path=pg_catalog, public, auth, pg_temp`, and returns one JSON verification cell. It does not change table grants, RLS policies, Storage, or existing appointment rows.
+
+Important static-review boundary: this SQL has not been run against Dev yet. Do not execute it in Production. The frontend already calls this exact RPC signature and JSON service payload shape; browser/runtime tests remain pending.
