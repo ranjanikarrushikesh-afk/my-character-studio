@@ -54,6 +54,7 @@ declare
   v_parlour public.parlours%rowtype;
   v_hours public.business_hours%rowtype;
   v_customer_id uuid;
+  v_existing_user_id uuid;
   v_appointment_id uuid;
   v_phone text;
   v_name text := btrim(coalesce(p_customer_name, ''));
@@ -136,13 +137,13 @@ begin
   end if;
 
   -- Never claim an existing guest phone record for a new account without phone verification.
-  select c.id, c.user_id into v_customer_id, v_service_count
+  select c.id, c.user_id into v_customer_id, v_existing_user_id
   from public.customers c
   where c.parlour_id = p_parlour_id and c.phone = v_phone
   for update;
 
   if found then
-    if v_service_count is distinct from v_user_id then
+    if v_existing_user_id is distinct from v_user_id then
       raise exception 'This mobile number is already associated with a guest record. Contact the parlour to verify and link the account before booking.' using errcode = '42501';
     end if;
     update public.customers
