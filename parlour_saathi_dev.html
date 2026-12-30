@@ -6076,34 +6076,27 @@
         return data;
       },
 
-      // CUSTOMER REVIEWS: read authenticated customer's own submitted reviews
+      // CUSTOMER REVIEWS: authenticated customer's own submitted reviews via scoped RPC
       async getMySubmittedReviews() {
         if (!this.client) throw new Error("Supabase is not connected.");
         if (!this.session?.user?.id) return [];
-        const { data, error } = await this.client
-          .from("reviews")
-          .select("id, parlour_id, appointment_id, customer_user_id, rating, comment, is_approved, created_at")
-          .eq("customer_user_id", this.session.user.id)
-          .order("created_at", { ascending: false });
-        if (error) throw new Error(`reviews (mine): ${error.message}`);
+        const { data, error } = await this.client.rpc("get_my_submitted_reviews");
+        if (error) throw new Error(`get_my_submitted_reviews: ${error.message}`);
         return Array.isArray(data) ? data : [];
       },
 
-      // PUBLIC PARLOUR REVIEWS: approved reviews only
+      // PUBLIC PARLOUR REVIEWS: approved reviews only; no customer or appointment identifiers
       async getPublicParlourReviews(parlourId) {
         if (!this.client) throw new Error("Supabase is not connected.");
         if (!this.isUuid(parlourId)) return [];
-        const { data, error } = await this.client
-          .from("reviews")
-          .select("id, parlour_id, appointment_id, customer_user_id, rating, comment, is_approved, created_at")
-          .eq("parlour_id", parlourId)
-          .eq("is_approved", true)
-          .order("created_at", { ascending: false });
-        if (error) throw new Error(`reviews (public): ${error.message}`);
+        const { data, error } = await this.client.rpc("get_public_parlour_reviews", {
+          p_parlour_id: parlourId
+        });
+        if (error) throw new Error(`get_public_parlour_reviews: ${error.message}`);
         return Array.isArray(data) ? data : [];
       },
 
-      // CUSTOMER REVIEW SUBMIT: authenticated customer, completed own appointment, auto-approved
+      // CUSTOMER REVIEW SUBMIT: server validates ownership/completion and always queues moderation
       async submitCustomerReview({ parlourId, appointmentId, rating, comment }) {
         if (!this.client) throw new Error("Supabase is not connected.");
         if (!this.session?.user?.id) throw new Error("Please sign in as a customer to submit a review.");
@@ -6115,29 +6108,24 @@
           throw new Error("Please select a star rating from 1 to 5.");
         }
         const cleanComment = String(comment || "").trim();
-        const payload = {
-          parlour_id: parlourId,
-          appointment_id: appointmentId,
-          customer_user_id: this.session.user.id,
-          rating: parsedRating,
-          comment: cleanComment || null,
-          is_approved: true
-        };
-        const { data, error } = await this.client
-          .from("reviews")
-          .insert(payload)
-          .select("id, parlour_id, appointment_id, customer_user_id, rating, comment, is_approved, created_at")
-          .single();
+        const { data, error } = await this.client.rpc("submit_customer_review", {
+          p_parlour_id: parlourId,
+          p_appointment_id: appointmentId,
+          p_rating: parsedRating,
+          p_comment: cleanComment || null
+        });
         if (error) {
           const msg = String(error.message || "");
-          if (error.code === "23505" || /duplicate key|unique constraint/i.test(msg)) {
+          if (error.code === "23505" || /DUPLICATE_REVIEW|duplicate key|unique constraint/i.test(msg)) {
             const dupErr = new Error("DUPLICATE_REVIEW");
             dupErr.code = "23505";
             throw dupErr;
           }
           throw new Error(`submit_review: ${msg}`);
         }
-        return data;
+        const saved = Array.isArray(data) ? data[0] : data;
+        if (!saved) throw new Error("Review submission returned no record.");
+        return saved;
       }
     };
 
