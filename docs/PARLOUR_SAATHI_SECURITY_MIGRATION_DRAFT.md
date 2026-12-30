@@ -208,3 +208,18 @@ F. Only after all paths are migrated: least-privilege grants, RLS policies, and 
 G. Negative authorization tests and two-device tests.
 
 The focused preflight was read-only. No Supabase database or Storage changes were made by this follow-up.
+
+
+## 11. Executable migration 01 prepared (2026-12-31)
+
+File: `supabase/dev/01_safe_read_rpc_foundation.sql`.
+
+Status: committed to the Dev integration branch; **not yet executed in Supabase Dev**.
+
+It creates four SECURITY DEFINER functions with fixed search paths and explicit execute ACLs:
+- `list_public_parlours_v2(text,integer,integer)`: published branch directory, limited public fields, bounded pagination.
+- `get_public_parlour_catalog(uuid)`: published branch public profile, active services, and business hours only.
+- `get_public_busy_slots(uuid,date)`: pending/confirmed time intervals only; no appointment/customer identifiers or notes.
+- `get_my_owner_context()`: authenticated user's active organization memberships and branch memberships for explicit branch selection; informational only, never a substitute for authorization checks in write RPCs.
+
+The migration has a schema preflight, transaction, explicit function ACLs, and one-cell JSON verification query. It deliberately does not change table grants, RLS policies, existing data, triggers, or Storage. Static file review confirmed those boundaries. Apply only to the isolated Dev project; inspect the single-cell verification result before any frontend integration.
