@@ -4329,8 +4329,11 @@
        Never store or accept service_role / secret keys in frontend code.
        ============================================================ */
     const SUPA_CONFIG_KEY = "parlour_saathi_supabase_config";
-    const DEFAULT_SUPABASE_URL = "https://deatxksjeqmtocqiwoae.supabase.co";
-    const DEFAULT_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1h7Vn31Ytc4Axo2jINVpeQ_7QjYPrqR";
+    // Development branch is hard-locked to the isolated Dev project.
+    // The Dev publishable key must be entered by the developer in Cloud Connection Settings.
+    const DEV_ONLY_SUPABASE_URL = "https://vubhtxgtyaercnjvaopx.supabase.co";
+    const DEFAULT_SUPABASE_URL = DEV_ONLY_SUPABASE_URL;
+    const DEFAULT_SUPABASE_PUBLISHABLE_KEY = "";
 
     /* ============================================================
        V16 DIAGNOSTICS (LOCAL-ONLY, STRICT ALLOW-LIST, NON-BLOCKING)
@@ -4570,6 +4573,10 @@
         if (!urlCheck.ok) {
           this.client = null;
           return { ok: false, reason: urlCheck.reason };
+        }
+        if (urlCheck.url !== DEV_ONLY_SUPABASE_URL) {
+          this.client = null;
+          return { ok: false, reason: "This Development build can connect only to the isolated Parlour-Saathi-Dev project." };
         }
         if (this.looksLikeSecretKey(cleanKey)) {
           this.client = null;
@@ -5118,109 +5125,70 @@
       // - Inserts public.parlours with status='draft' (never auto-publishes)
       // - Relies strictly on public.add_parlour_creator() AFTER INSERT trigger (NO manual parlour_members insert)
       // - Verifies owner membership exists and upserts 7 business_hours rows (day_of_week 0..6)
+      // Atomic owner onboarding through the validated Dev RPC.
+      // Profile, organization, draft parlour, branch membership and weekly hours
+      // are created together by create_parlour_onboarding_v1.
       async createOwnerParlourWithOnboarding(payload, existingParlourId = null) {
         if (!this.client) throw new Error("Supabase is not connected.");
-        const userId = this.session?.user?.id;
-        if (!userId) throw new Error("Please sign in with an active session before creating your parlour.");
-
-        // Safety check: do not create duplicate parlour if membership already exists
-        let member = await this.resolveOwnerParlour();
-        let parlourId = existingParlourId || member?.parlour_id || null;
-
-        // 1. Save owner full_name and phone to authenticated user's own profiles row
-        await this.upsertMyProfile({
-          full_name: payload.ownerName,
-          phone: payload.phone
-        });
-
-        // 2. Insert draft parlour row (only if not retrying an already-created parlour)
-        if (!parlourId) {
-          const insertRow = {
-            name: payload.parlourName,
-            slug: this.buildParlourSlug(payload.parlourName),
-            phone: payload.phone,
-            address: payload.address,
-            area: payload.area || null,
-            city: payload.city,
-            state: payload.state || "Maharashtra",
-            pincode: payload.pincode || null,
-            latitude: payload.latitude !== null && payload.latitude !== undefined ? payload.latitude : null,
-            longitude: payload.longitude !== null && payload.longitude !== undefined ? payload.longitude : null,
-            status: "draft",
-            created_by: userId
-          };
-          const { error: createErr } = await this.withTimeout(
-            this.client.from("parlours").insert(insertRow),
-            this.AUTH_TIMEOUT_MS,
-            "createParlour"
-          );
-          if (createErr) throw new Error(`parlours: ${createErr.message}`);
-
-          // Fetch the newly created parlour via a separate SELECT after INSERT and its
-          // AFTER INSERT trigger (public.add_parlour_creator) have completed.
-          const { data: fetchedRows, error: fetchErr } = await this.withTimeout(
-            this.client
-              .from("parlours")
-              .select("id, name, status, slug, created_at")
-              .eq("created_by", userId)
-              .eq("slug", insertRow.slug)
-              .order("created_at", { ascending: false })
-              .limit(1),
-            this.AUTH_TIMEOUT_MS,
-            "fetchCreatedParlour"
-          );
-          if (fetchErr) throw new Error(`parlours (fetch): ${fetchErr.message}`);
-          const created = Array.isArray(fetchedRows) ? fetchedRows[0] : null;
-          if (!created?.id) {
-            throw new Error("Parlour was created, but the new parlour record could not be retrieved yet. Please tap Retry.");
-          }
-          parlourId = created.id;
+        if (!this.session?.user?.id) {
+          throw new Error("Please sign in with an active session before creating your parlour.");
         }
-
-        // 3. Verify owner membership created by public.add_parlour_creator() trigger for the fetched parlour ID
-        member = await this.resolveOwnerParlour();
-        if (!member || member.parlour_id !== parlourId) {
-          await new Promise(r => setTimeout(r, 400));
-          member = await this.resolveOwnerParlour();
-        }
-        if (!member || member.parlour_id !== parlourId) {
-          const err = new Error("Parlour was created, but owner membership could not be verified yet. Please tap Retry.");
-          err.createdParlourId = parlourId;
-          throw err;
-        }
-        parlourId = member.parlour_id;
-
-        // 4. Upsert all 7 business_hours rows (day_of_week 0=Sun .. 6=Sat)
-        const holidays = Array.isArray(payload.weeklyHolidays) ? payload.weeklyHolidays.map(Number) : [];
-        const hourRows = [];
-        for (let d = 0; d <= 6; d++) {
-          hourRows.push({
-            parlour_id: parlourId,
-            day_of_week: d,
-            is_open: !holidays.includes(d),
-            opening_time: `${payload.openingHours}:00`,
-            closing_time: `${payload.closingHours}:00`,
-            break_start: payload.breakStart ? `${payload.breakStart}:00` : null,
-            break_end: payload.breakEnd ? `${payload.breakEnd}:00` : null
-          });
-        }
-        const { error: hrsErr } = await this.withTimeout(
-          this.client.from("business_hours").upsert(hourRows, { onConflict: "parlour_id,day_of_week" }),
-          this.AUTH_TIMEOUT_MS,
-          "createBusinessHours"
+        const holidays = new Set(
+          (Array.isArray(payload.weeklyHolidays) ? payload.weeklyHolidays : [])
+            .map(Number)
+            .filter(d => Number.isInteger(d) && d >= 0 && d <= 6)
         );
-        if (hrsErr) {
-          const err = new Error(`business_hours: ${hrsErr.message}`);
-          err.createdParlourId = parlourId;
-          throw err;
-        }
-
-        // 5. Persist optional onboarding fields and logo. Failures are RETURNED, never swallowed.
-        const saved = await this.persistOnboardingExtras(parlourId, payload, {
-          updateCore: Boolean(existingParlourId) // Retry: also save edits made to the core fields
+        const toDbTime = value => {
+          const raw = String(value || "").trim();
+          if (!raw) return null;
+          return /^\d{2}:\d{2}$/.test(raw) ? raw + ":00" : raw;
+        };
+        const weeklyHours = Array.from({ length: 7 }, (_, day) => {
+          const isOpen = !holidays.has(day);
+          return {
+            day_of_week: day,
+            is_open: isOpen,
+            opening_time: isOpen ? toDbTime(payload.openingHours) : null,
+            closing_time: isOpen ? toDbTime(payload.closingHours) : null,
+            break_start: isOpen ? toDbTime(payload.breakStart) : null,
+            break_end: isOpen ? toDbTime(payload.breakEnd) : null
+          };
         });
+        const rpcArgs = {
+          p_owner_name: String(payload.ownerName || "").trim(),
+          p_phone: Utils.cleanPhone(payload.phone || ""),
+          p_parlour_name: String(payload.parlourName || "").trim(),
+          p_address: String(payload.address || "").trim(),
+          p_area: String(payload.area || "").trim() || null,
+          p_city: String(payload.city || "").trim(),
+          p_state: String(payload.state || "Maharashtra").trim(),
+          p_pincode: String(payload.pincode || "").trim() || null,
+          p_latitude: payload.latitude !== null && payload.latitude !== undefined ? Number(payload.latitude) : null,
+          p_longitude: payload.longitude !== null && payload.longitude !== undefined ? Number(payload.longitude) : null,
+          p_weekly_hours: weeklyHours
+        };
+        const { data, error } = await this.withTimeout(
+          this.client.rpc("create_parlour_onboarding_v1", rpcArgs),
+          this.AUTH_TIMEOUT_MS,
+          "createParlourOnboardingRPC"
+        );
+        if (error) throw new Error(`Onboarding could not be saved: ${error.message}`);
+        if (!data || data.success !== true || !data.parlour_id) {
+          throw new Error(data?.message || "The onboarding service returned an incomplete response. No further changes were made.");
+        }
+        const parlourId = data.parlour_id;
+        const member = { parlour_id: parlourId, role: "owner" };
 
-        return { parlourId, member, partial: saved.failures.length > 0, ...saved };
+        // Optional settings and logo remain separate because Storage uploads cannot
+        // participate in the PostgreSQL transaction. Core onboarding is already atomic.
+        const saved = await this.persistOnboardingExtras(parlourId, payload);
+        return {
+          parlourId,
+          member,
+          reused: data.reused === true,
+          partial: saved.failures.length > 0,
+          ...saved
+        };
       },
 
       dataUrlToBlob(dataUrl) {
@@ -8425,6 +8393,10 @@
               const cleanKey = SupabaseService.cleanPublishableKey(rawKey);
               if (!urlCheck.ok) {
                 this.setAuthAlert(false, urlCheck.reason);
+                return;
+              }
+              if (urlCheck.url !== DEV_ONLY_SUPABASE_URL) {
+                this.setAuthAlert(false, "This Development build accepts only the Parlour-Saathi-Dev project URL.");
                 return;
               }
               if (SupabaseService.looksLikeSecretKey(cleanKey)) {
