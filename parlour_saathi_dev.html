@@ -5183,7 +5183,15 @@
 
         // Optional settings and logo remain separate because Storage uploads cannot
         // participate in the PostgreSQL transaction. Core onboarding is already atomic.
-        const saved = await this.persistOnboardingExtras(parlourId, payload);
+        // A normal idempotent replay must never write extras to an existing branch.
+        // Extras are retried only when the UI explicitly supplies the previously
+        // created branch ID after a partial-save result.
+        const isExplicitRetry = Boolean(
+          existingParlourId && String(existingParlourId) === String(parlourId)
+        );
+        const saved = data.reused === true && !isExplicitRetry
+          ? { failures: [], notStored: [], logoUrl: "" }
+          : await this.persistOnboardingExtras(parlourId, payload);
         return {
           parlourId,
           member,
