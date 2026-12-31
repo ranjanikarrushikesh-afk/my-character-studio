@@ -131,7 +131,7 @@ begin
   end if;
   if 'logoUrl'=any(v_dirty) and nullif(p_settings->>'logoUrl','') is not null
      and (p_settings->>'logoUrl') not like '%/storage/v1/object/public/parlour-logos/'||p_parlour_id::text||'/logo-%' then
-    raise exception 'Logo URL must point to this branch\'s approved public logo path.';
+    raise exception 'Logo URL must point to this branch''s approved public logo path.';
   end if;
 
   update public.parlours p set
