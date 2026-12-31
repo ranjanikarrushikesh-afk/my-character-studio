@@ -46,3 +46,8 @@ A source scan found 27 direct PostgREST call sites (some are multiple calls with
 - Customer phone numbers and appointment details must not leak across branches or organizations.
 - Do not use client-supplied prices, durations, roles, customer IDs, or ownership as authorization evidence.
 - Preserve local data on failed sync; never silently mark pending writes as synced.
+
+
+## Implementation checkpoint — 2026-12-31
+
+The Owner-side direct PostgREST call sites in the audited frontend have now been migrated to the Migration 06 RPC contracts: profile, parlour settings, seven-day business hours, owner dashboard data, services, branch customers, and publish readiness/action. A subsequent source scan found zero literal `.from("table")` calls in `parlour_saathi_dev.html`. This does not mean table grants/RLS are ready to tighten: the RPC migration is still pending manual execution in Dev, runtime tests are pending, and Storage upload remains a separate unfinished path. Do not change table grants or policies yet.
