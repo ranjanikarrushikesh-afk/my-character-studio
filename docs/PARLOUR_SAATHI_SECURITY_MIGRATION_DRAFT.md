@@ -341,3 +341,16 @@ Frontend file `parlour_saathi_dev.html` has been updated to use these RPCs for p
 The Dev Preview repository `ranjanikarrushikesh-afk/parlour-saathi-dev-preview` was synchronized from this Dev integration source while preserving its Dev-only Supabase URL, `manifest.webmanifest` reference, and disabled service-worker registration. The English tagline was corrected to `Your Parlour's Smart Partner!`; Marathi and Hindi tagline strings remain localized.
 
 Important validation boundary: this is a code/static integration checkpoint only. Migration 06 has not yet been executed, and runtime tests against the four existing Dev identities have not yet been performed. Keep table grants/RLS unchanged until Migration 06 is executed and its one-cell verification succeeds, then run owner/customer regression tests. Do not recreate or reset any existing identity/data.
+
+
+## 17. Executable migration 07 prepared — branch-scoped logo Storage (2026-12-31)
+
+File: `supabase/dev/07_parlour_logo_storage.sql`.
+
+Status: committed to the Dev integration branch; **prepared but NOT yet executed**. Apply only after Migration 06 succeeds in Parlour-Saathi-Dev.
+
+The migration creates the `parlour-logos` bucket as a public business-asset bucket (2 MiB maximum; PNG/JPEG/WebP/GIF only), plus `can_manage_parlour_logo(text)`, a SECURITY DEFINER helper with fixed search path. Storage insert/delete policies require an authenticated active organization owner/admin or branch owner and enforce the exact branch UUID as the first object-path segment plus the generated `logo-...` filename pattern. There is no unrestricted authenticated upload/delete policy and no WhatsApp secret is involved. Existing Storage objects are not modified or deleted.
+
+The onboarding retry path now uploads the logo, writes its public URL through `save_owner_parlour_settings`, and only then attempts removal of the previous branch logo. If Storage or the settings RPC fails, the retry item remains visible and the previous URL is not intentionally cleared.
+
+This is still a prepared migration, not an applied one. Do not apply it before Migration 06 has passed verification. After both migrations, test upload, replacement, deletion, cross-branch denial, and public URL rendering on the existing Dev Owner account.
