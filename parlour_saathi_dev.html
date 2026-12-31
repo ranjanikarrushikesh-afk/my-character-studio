@@ -5358,7 +5358,7 @@
 
       async pushOwnerSettings(parlourId,settings,language,dirtyFields=[]) {
         if(!this.client||!parlourId)throw new Error("Missing parlour connection.");
-        const dirty=Array.from(new Set(Array.isArray(dirtyFields)?dirtyFields:[])), dirtySet=new Set(dirty), payload={};
+        const dirty=Array.from(new Set((Array.isArray(dirtyFields)?dirtyFields:[]).filter(k=>k!=="logo"))), dirtySet=new Set(Array.isArray(dirtyFields)?dirtyFields:[]), payload={};
         const map={parlourName:"parlourName",ownerName:"ownerName",contactNumber:"contactNumber",whatsappNumber:"whatsappNumber",address:"address",area:"area",city:"city",state:"state",pincode:"pincode",latitude:"latitude",longitude:"longitude",defaultDuration:"defaultDuration",autoGenerateSlots:"autoGenerateSlots",slots:"slots"};
         Object.entries(map).forEach(([key,field])=>{if(dirtySet.has(key))payload[field]=settings?.[key]??null;});
         let logoPending=false;
