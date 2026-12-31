@@ -1,0 +1,52 @@
+# Parlour Saathi — Audit checkpoint (2026-12-31)
+
+Scope: Dev source branch and Dev Preview only. Production project/database was not changed. This file records verified source/deployment facts separately from database actions that still require execution.
+
+## Verified fixes
+
+- Customer date parsing: corrected an over-escaped ISO date regex in `getCustomerSettingsForDate`; invalid regex previously prevented weekday resolution. Source commit: `bf33ce120f549d99a7da1a517b82cc2a5a77b971`.
+- Customer slot policy in UI: customer calendar and booking modal now use published parlour `default_duration`, `slots`, and `auto_generate_slots`; closed/missing business-hours data fails closed.
+- Owner slot interval: generated owner slots use configured default duration rather than a hard-coded 30 minutes.
+- Owner branch switching: queue one fresh data pull if a branch changes while the previous owner refresh is still in flight.
+- Organization roles: organization owner/admin role now takes precedence over a lower branch membership when building the authorized branch list.
+- GitHub Pages Preview workflow: clean any prior canonical `github-pages` artifact from the same workflow run before uploading, preventing duplicate-artifact deploy failures.
+- Migration 08 preflight: accepts both approved fixed search paths used by the audited SECURITY DEFINER RPCs and requires the receptionist restriction plus customer slot-policy migration.
+- Migration 10: prepared a replacement customer booking RPC that validates configured slots, blocks bookings when auto-generation is off and no slots exist, and validates generated-slot interval when appropriate. Includes parser self-tests and a one-cell verification result.
+
+## Deployment verification
+
+- Preview repository: `ranjanikarrushikesh-afk/parlour-saathi-dev-preview`.
+- Preview URL: https://ranjanikarrushikesh-afk.github.io/parlour-saathi-dev-preview/
+- Latest audited source HTML blob: `0de6f5599a809389e775c17e354cc7636fe4c6de`.
+- Preview HTML is an exact match after the documented Preview-only transform (manifest path and service-worker registration).
+- Preview workflow run #31 (`52981673859`) completed successfully; its Validate inline JavaScript, Configure Pages, artifact cleanup, upload, and Deploy steps all succeeded. Exactly one `github-pages` artifact was produced.
+- Static scan: zero direct PostgREST `.from("table")` calls to the 12 application tables; Dev URL is hardlocked; Preview has no service-worker registration.
+
+## Database execution state
+
+- Migrations 01–07: previously executed successfully in Parlour-Saathi-Dev; preserve all rows and accounts.
+- Migration 09 (`09_restrict_receptionist_dashboard_data.sql`): prepared, NOT executed.
+- Migration 10 (`10_customer_booking_slot_policy.sql`): prepared, NOT executed.
+- Migration 08 (`08_revoke_browser_table_access.sql`): NOT executed. Do not run until 09 and 10 are executed, Owner and Customer browser regressions pass, and negative cross-branch authorization tests pass.
+- Migration 08 preflight now accepts the two approved fixed search paths; it also checks the owner dashboard no longer grants receptionist access and the customer booking RPC contains the server-side slot policy.
+- The exact source for existing `create_parlour_onboarding_v1(...)` is still not tracked in this repository. Recover its exact Dev definition before claiming the SQL folder is a reproducible fresh-project migration set. Do not recreate or rerun it against existing Dev data.
+
+## Previously verified user-facing regression
+
+- Owner booking creation, Supabase sync, list retrieval, browser refresh, and persistence passed on the OP15R test flow. Do not ask the user to repeat this test.
+
+## Still open / not fully verified
+
+- Onboarding-to-Settings end-to-end mapping for a fresh branch using 10:30–20:00, 14:00–15:00 break, Sunday + Wednesday holidays, 45-minute default duration, Auto-Generate ON remains unverified. The source sends these fields through the onboarding RPC and settings RPC, but the exact existing onboarding function definition is not tracked and no new end-to-end test has been run. The 2026-12-27 weekly-holiday Settings save itself was verified: Sunday persisted as closed.
+- Services-screen brand-header disappearance remains unresolved; source CSS has no Services-specific header hide rule, so do not apply a speculative CSS change.
+- WhatsApp Cloud API automation is not connected. The current Receptionist tab is a clearly labelled preview/configuration experience; automatic inbound replies, confirmed booking notifications, and reminders are not live.
+- Multi-organization branch discovery/switching exists in source, but there is no user-facing create/add-branch workflow in this Dev HTML. Do not describe full multi-branch management as complete.
+- Platform Admin is a future/demo preview, not a production-secure platform-admin identity/workflow.
+- Migration 09 removes receptionist access to the full owner dashboard payload; a dedicated limited receptionist read RPC/UI is still needed before receptionist product workflows can be considered complete.
+
+## Safety / continuity
+
+- All code commits remain on `parlour-saathi-dev-rpc-integration`; Preview changes remain in the separate Preview repository.
+- Never reset/recreate Dev users, organizations, parlours, bookings, or other existing data.
+- Never execute these Dev SQL files against Production.
+- Do not merge the open draft PR until the remaining database and regression gates pass.
