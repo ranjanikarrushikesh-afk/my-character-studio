@@ -5215,111 +5215,46 @@
 
       // Returns { failures: [{key,label,message,dirtyKeys}], notStored: [label], logoUrl }.
       // options.only limits the attempt to those failure keys (used by the dashboard Retry).
-      async persistOnboardingExtras(parlourId, payload, options = {}) {
-        const failures = [];
-        const notStored = [];
-        let logoUrl = "";
-        const only = Array.isArray(options.only) ? new Set(options.only) : null;
-        const wants = key => !only || only.has(key);
-        const fail = (key, label, err, dirtyKeys = []) =>
-          failures.push({ key, label, message: err?.message || String(err), dirtyKeys });
-
-        const updateRow = async (values, operation) => {
-          const { data, error } = await this.withTimeout(
-            this.client.from("parlours").update(values).eq("id", parlourId).select("id"),
-            this.AUTH_TIMEOUT_MS,
-            operation
-          );
-          if (error) throw error;
-          // RLS can filter an update to zero rows without raising an error
-          if (!Array.isArray(data) || data.length === 0) throw new Error("No row was updated (check permissions).");
-        };
-
-        const fields = [
-          ["whatsapp_number", "WhatsApp number", ["whatsappNumber"], Utils.cleanPhone(payload.whatsappNumber || payload.phone || "") || undefined],
-          ["owner_name", "Owner name", ["ownerName"], String(payload.ownerName || "").trim() || undefined],
-          ["contact_number", "Contact number", ["contactNumber"], Utils.cleanPhone(payload.phone || "") || undefined],
-          ["default_duration", "Default slot duration", ["defaultDuration"], Number(payload.defaultDuration) > 0 ? Number(payload.defaultDuration) : undefined],
-          ["auto_generate_slots", "Auto-generate slots setting", ["autoGenerateSlots"], typeof payload.autoGenerateSlots === "boolean" ? payload.autoGenerateSlots : undefined],
-          ["slots", "Booking slots", ["slots"], Array.isArray(payload.slots) ? payload.slots : undefined]
-        ].filter(f => f[3] !== undefined && wants(f[0]));
-        const hasLogo = String(payload.logo || "").startsWith("data:") && wants("logo_url");
-
-        let row = null;
-        try {
-          const { data, error } = await this.withTimeout(
-            this.client.from("parlours").select("*").eq("id", parlourId).maybeSingle(),
-            this.AUTH_TIMEOUT_MS,
-            "inspectParlourColumns"
-          );
-          if (error) throw error;
-          if (!data) throw new Error("The parlour row could not be read.");
-          row = data;
-        } catch (err) {
-          fields.forEach(f => fail(f[0], f[1], err, f[2]));
-          if (hasLogo) fail("logo_url", "Logo", err);
-          if (options.updateCore && wants("core")) fail("core", "Parlour details", err, ["parlourName", "contactNumber", "address", "area", "city", "state", "pincode", "latitude", "longitude"]);
-          return { failures, notStored, logoUrl };
+      async persistOnboardingExtras(parlourId,payload,options={}) {
+        const failures=[],notStored=[];let logoUrl="";
+        const only=Array.isArray(options.only)?new Set(options.only):null;
+        const wants=k=>!only||only.has(k);
+        const fail=(key,label,err,dirtyKeys=[])=>failures.push({key,label,message:err?.message||String(err),dirtyKeys});
+        const settings={},dirty=[];
+        const add=(key,field,value)=>{if(value===undefined||!wants(key))return;settings[field]=value;dirty.push(field);};
+        if(options.updateCore&&wants("core")){
+          add("core","parlourName",String(payload.parlourName||"").trim());
+          add("core","contactNumber",Utils.cleanPhone(payload.phone||""));
+          add("core","address",String(payload.address||"").trim());
+          add("core","area",String(payload.area||"").trim());
+          add("core","city",String(payload.city||"").trim());
+          add("core","state",String(payload.state||"").trim());
+          add("core","pincode",String(payload.pincode||"").trim());
+          add("core","latitude",payload.latitude??null);
+          add("core","longitude",payload.longitude??null);
         }
-
-        if (options.updateCore && wants("core") && String(row.status || "draft") === "draft") {
-          const core = {
-            name: payload.parlourName, parlour_name: payload.parlourName, phone: payload.phone,
-            address: payload.address, area: payload.area || null, city: payload.city,
-            state: payload.state, pincode: payload.pincode || null,
-            latitude: payload.latitude ?? null, longitude: payload.longitude ?? null
-          };
-          Object.keys(core).forEach(k => { if (!(k in row) || core[k] === undefined) delete core[k]; });
-          try {
-            if (Object.keys(core).length) await updateRow(core, "saveOnboardingCore");
-          } catch (err) {
-            fail("core", "Parlour details", err, ["parlourName", "contactNumber", "address", "area", "city", "state", "pincode", "latitude", "longitude"]);
+        add("whatsapp_number","whatsappNumber",Utils.cleanPhone(payload.whatsappNumber||payload.phone||"")||undefined);
+        add("owner_name","ownerName",String(payload.ownerName||"").trim()||undefined);
+        add("contact_number","contactNumber",Utils.cleanPhone(payload.phone||"")||undefined);
+        add("default_duration","defaultDuration",Number(payload.defaultDuration)>0?Number(payload.defaultDuration):undefined);
+        add("auto_generate_slots","autoGenerateSlots",typeof payload.autoGenerateSlots==="boolean"?payload.autoGenerateSlots:undefined);
+        add("slots","slots",Array.isArray(payload.slots)?payload.slots:undefined);
+        if(dirty.length){
+          try{
+            const {data,error}=await this.withTimeout(this.client.rpc("save_owner_parlour_settings",{
+              p_parlour_id:parlourId,p_settings:settings,p_dirty_fields:Array.from(new Set(dirty)),p_business_hours:null
+            }),this.AUTH_TIMEOUT_MS,"saveOnboardingExtrasRpc");
+            if(error)throw new Error(error.message);
+            if(!data?.ok||data.parlour_id!==parlourId)throw new Error("The server did not confirm the settings update.");
+          }catch(err){
+            const allDirty=Array.from(new Set(dirty));
+            fail("settings","Parlour settings",err,allDirty);
           }
         }
-
-        // Columns that do not exist in this schema cannot be saved; report them as device-only
-        const extra = {};
-        const attempted = fields.filter(f => {
-          if (f[0] in row) { extra[f[0]] = f[3]; return true; }
-          if (f[0] !== "owner_name" && f[0] !== "contact_number") notStored.push(f[1]);
-          return false;
-        });
-        if (attempted.length) {
-          try {
-            await updateRow(extra, "saveOnboardingExtras");
-          } catch (err) {
-            attempted.forEach(f => fail(f[0], f[1], err, f[2]));
-          }
+        if(String(payload.logo||"").startsWith("data:")&&wants("logo_url")){
+          fail("logo_url","Logo",new Error("Logo upload is not enabled yet in Dev. Storage bucket and branch-scoped upload policies must be completed before saving a logo."));
         }
-
-        // Logo: upload to Storage, then save the public URL. Base64 is never written to the database.
-        if (hasLogo) {
-          try {
-            if (!("logo_url" in row)) throw new Error("parlours.logo_url column is not available.");
-            const cache = this._onboardingLogoUpload;
-            let url = cache && cache.parlourId === parlourId && cache.data === payload.logo ? cache.url : "";
-            if (!url) {
-              const uploaded = await this.withTimeout(
-                this.uploadParlourLogo(parlourId, this.dataUrlToBlob(payload.logo)),
-                this.AUTH_TIMEOUT_MS,
-                "uploadOnboardingLogo"
-              );
-              url = uploaded.publicUrl;
-              this._onboardingLogoUpload = { parlourId, data: payload.logo, url };
-            }
-            await updateRow({ logo_url: url }, "saveOnboardingLogoUrl");
-            logoUrl = url;
-            this._onboardingLogoUpload = null;
-            // Old object is removed only after both the upload and the database update succeeded
-            if (row.logo_url && row.logo_url !== url) {
-              this.removeParlourLogo(parlourId, row.logo_url).catch(() => {});
-            }
-          } catch (err) {
-            fail("logo_url", "Logo", err);
-          }
-        }
-
-        return { failures, notStored, logoUrl };
+        return {failures,notStored,logoUrl};
       },
 
       // Publish checks read Supabase (not local state), because that is what customers will see.
