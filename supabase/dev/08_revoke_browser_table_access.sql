@@ -65,7 +65,10 @@ begin
     select 1 from unnest(v_signatures) sig
     join pg_proc p on p.oid=to_regprocedure(sig)
     where not p.prosecdef
-      or not ('search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(p.proconfig,array[]::text[])))
+      or not (
+        'search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(p.proconfig,array[]::text[]))
+        or 'search_path=pg_catalog, public, pg_temp'=any(coalesce(p.proconfig,array[]::text[]))
+      )
   ) then
     raise exception 'Migration 08 preflight failed; one or more browser RPCs/helpers is not SECURITY DEFINER with the approved fixed search_path.';
   end if;
