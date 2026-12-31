@@ -225,7 +225,7 @@ as $$
 declare v_uid uuid:=auth.uid(); v_org uuid; v_row public.services%rowtype;
 begin
   if v_uid is null then raise exception 'Authentication required.'; end if;
-  select organization_id into v_org from public.parlours where id=p_parlour_id and status<>'suspended';
+  select p.organization_id into v_org from public.parlours p join public.organizations o on o.id=p.organization_id and o.status='active' where p.id=p_parlour_id and p.status<>'suspended';
   if not found or v_org is null then raise exception 'Parlour unavailable.'; end if;
   if not (public.has_organization_role(v_org,array['org_owner','org_admin']::text[])
       or public.has_parlour_role(p_parlour_id,array['owner','manager']::text[])) then
@@ -255,7 +255,7 @@ as $$
 declare v_org uuid; v_used boolean;
 begin
   if auth.uid() is null then raise exception 'Authentication required.'; end if;
-  select organization_id into v_org from public.parlours where id=p_parlour_id and status<>'suspended';
+  select p.organization_id into v_org from public.parlours p join public.organizations o on o.id=p.organization_id and o.status='active' where p.id=p_parlour_id and p.status<>'suspended';
   if not found or v_org is null then raise exception 'Parlour unavailable.'; end if;
   if not (public.has_organization_role(v_org,array['org_owner','org_admin']::text[])
       or public.has_parlour_role(p_parlour_id,array['owner','manager']::text[])) then
@@ -302,7 +302,7 @@ as $$
 declare v_org uuid; v_p public.parlours%rowtype; v_missing text[]:=array[]::text[];
 begin
   if auth.uid() is null then raise exception 'Authentication required.'; end if;
-  select p.* into v_p from public.parlours p where p.id=p_parlour_id and p.status<>'suspended';
+  select p.* into v_p from public.parlours p join public.organizations o on o.id=p.organization_id and o.status='active' where p.id=p_parlour_id and p.status<>'suspended';
   if not found or v_p.organization_id is null then raise exception 'Parlour unavailable.'; end if;
   v_org:=v_p.organization_id;
   if not (public.has_organization_role(v_org,array['org_owner','org_admin']::text[])
@@ -319,6 +319,12 @@ begin
   if not exists(select 1 from public.business_hours h where h.parlour_id=p_parlour_id and h.is_open
       and h.opening_time is not null and h.closing_time>h.opening_time) then
     v_missing:=array_append(v_missing,'Set business hours with at least one open day (Settings).');
+  end if;
+  if exists(select 1 from public.business_hours h where h.parlour_id=p_parlour_id and h.is_open
+      and (h.opening_time is null or h.closing_time is null or h.closing_time<=h.opening_time
+        or ((h.break_start is null)<>(h.break_end is null))
+        or (h.break_start is not null and (h.break_end<=h.break_start or h.break_start<h.opening_time or h.break_end>h.closing_time)))) then
+    v_missing:=array_append(v_missing,'Fix opening, closing or break times in Settings.');
   end if;
   return jsonb_build_object('status',v_p.status,'missing',to_jsonb(v_missing));
 end $$;
