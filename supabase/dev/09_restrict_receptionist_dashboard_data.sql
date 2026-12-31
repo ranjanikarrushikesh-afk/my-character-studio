@@ -22,9 +22,11 @@ as $$
 declare v_uid uuid:=auth.uid(); v_org uuid; v_out jsonb;
 begin
   if v_uid is null then raise exception 'Authentication required.'; end if;
-  select organization_id into v_org from public.parlours
-  where id=p_parlour_id and status<>'suspended';
-  if not found or v_org is null then raise exception 'Parlour not found or unavailable.'; end if;
+  select p.organization_id into v_org
+  from public.parlours p
+  join public.organizations o on o.id=p.organization_id and o.status='active'
+  where p.id=p_parlour_id and p.status<>'suspended';
+  if not found or v_org is null then raise exception 'Parlour or its organization is unavailable.'; end if;
   if not (public.has_organization_role(v_org,array['org_owner','org_admin']::text[])
       or public.has_parlour_role(p_parlour_id,array['owner','manager']::text[])) then
     raise exception 'You do not have permission to view this parlour.';
