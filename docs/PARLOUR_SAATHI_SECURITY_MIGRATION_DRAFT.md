@@ -365,3 +365,16 @@ Status: committed to the Dev integration branch; **prepared but NOT executed**. 
 The preflight verifies all 12 audited public tables exist, RLS is enabled on each, and the full required SECURITY DEFINER RPC/helper set from migrations 01–07 exists with the approved fixed search path. It then revokes direct table privileges from `PUBLIC`, `anon`, and `authenticated` on the 12 application tables. It does not alter service_role grants, RPC execute grants, RLS policies, Storage, or existing rows. The final one-cell verification checks that anon/authenticated have no direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER privileges and PUBLIC has no direct table privileges.
 
 Reason for staging: the current Dev frontend source scan found no literal direct PostgREST table calls; all browser data operations are now routed through RPCs. Nevertheless, this grant lockdown must wait until migrations 06/07 execute and existing Owner/Customer accounts pass browser regression and negative cross-branch authorization tests. This file is a prepared security step, not authorization to apply it prematurely.
+
+
+## 19. Current-state reconciliation — supersedes earlier status snapshots (2026-12-31)
+
+The numbered sections above preserve historical checkpoints and some status statements are no longer current. Use the following verified current state and the authoritative `supabase/dev/README.md` execution ledger:
+
+- Migrations 01–07 have been executed in Parlour-Saathi-Dev. Migration 06 was executed as 06a/06b/06c; the old monolithic 06 file is superseded. Migration 07 Storage was executed. Migrations 09 and 10 are prepared but NOT executed. Migration 08 is NOT executed and remains blocked pending 09/10 plus browser and negative authorization regressions.
+- The onboarding RPC and its creator trigger source have now been recovered and committed in `supabase/dev/12_onboarding_foundation.sql`. This is not approval to execute it against populated Dev or Production. Full fresh-project reproducibility is not yet established because base schema and all prerequisites are not yet a complete ordered migration path.
+- Current frontend source does have organization-aware branch discovery, saved-branch restoration, and a header branch switcher. However, contrary to the earlier Section 16 statement, current `getMyOwnerContext()` falls back to the first authorized branch if no saved/current branch is available; the legacy resolver comment says auto-select only for one branch, so comment and behavior are inconsistent. An explicit first-time branch chooser is therefore NOT verified as implemented.
+- No owner-facing add/create-branch workflow or branch-creation RPC was found. Branch discovery/switching is implemented; branch provisioning and organization/branch membership administration remain outstanding.
+- Migration 09's proposed dashboard RPC explicitly denies the receptionist role while preserving owner, org_owner, org_admin and branch-manager access; its full dashboard payload includes customer phone data, so do not re-enable receptionist access until a separately scoped RPC/UI is implemented and tested.
+
+This reconciliation is a source/documentation correction only. No Supabase SQL was executed and no Dev or Production data changed.
