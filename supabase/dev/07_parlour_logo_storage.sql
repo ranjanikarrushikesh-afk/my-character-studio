@@ -55,7 +55,7 @@ revoke all on function public.can_manage_parlour_logo(text) from public,anon;
 grant execute on function public.can_manage_parlour_logo(text) to authenticated;
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
-values('parlour-logos','parlour-logos',true,2097152,array['image/png','image/jpeg','image/webp','image/gif'))
+values('parlour-logos','parlour-logos',true,2097152,array['image/png','image/jpeg','image/webp','image/gif'])
 on conflict(id) do update set
   public=true,
   file_size_limit=excluded.file_size_limit,
