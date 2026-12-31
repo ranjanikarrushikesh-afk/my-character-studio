@@ -59,3 +59,14 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 - Preview synced in commit `ee82cdc718841da2516b94b5c350c07ab7acc70a`; workflow run #32 (`52984234638`) succeeded, including inline JavaScript validation and GitHub Pages deployment. Exactly one `github-pages` artifact was produced.
 - Preview `index.html` was verified byte-for-byte equal to the Dev source after the two documented Preview-only transforms (manifest path and removal of service-worker registration).
 - This is a frontend/source + Preview change only. It does not execute Migration 10 or change either Supabase database.
+
+
+## Latest continuation verification (2026-12-31)
+
+- Follow-up audit found a frontend/server slot interval mismatch: `buildSlotsFromWindow` previously clamped generated intervals to 15–60 minutes, while the trusted Migration 10 policy uses 5–720 minutes. Updated the frontend clamp to 5–720 to match the database policy exactly.
+- Dev source commit: `0f6bc878ae005dca53f5a37360812e0dfacc9e1d`; source HTML blob: `cbdb016fa12aa0d77ceec62fcf6d469dd7b907c5`.
+- Preview commit: `ee82cdc718841da2516b94b5c350c07ab7acc70a`; Preview HTML blob: `ac4b92e983646731a68801d196a55e6efcf76749`.
+- Preview workflow run #32 (`52984234638`) completed successfully. Inline JavaScript validation, Pages configuration, artifact cleanup, upload, and deployment all succeeded. Exactly one `github-pages` artifact was produced.
+- Re-fetched both HTML files and verified exact byte-for-byte equality after the two documented Preview-only transforms (manifest path and removal of source service-worker registration). Preview has no service-worker registration and references `./manifest.webmanifest`.
+- Re-inspected `getNextBookableDateISO` and `AvailabilityService.getAvailableSlots`: both reject candidate slots that overlap the configured break or exceed closing time for the selected service duration. No further change was needed in that path.
+- This remains a source/Preview-only change. Migrations 09 and 10 remain prepared but NOT executed; Migration 08 remains blocked. No Supabase database was changed.
