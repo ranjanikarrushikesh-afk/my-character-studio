@@ -354,3 +354,14 @@ The migration creates the `parlour-logos` bucket as a public business-asset buck
 The onboarding retry path now uploads the logo, writes its public URL through `save_owner_parlour_settings`, and only then attempts removal of the previous branch logo. If Storage or the settings RPC fails, the retry item remains visible and the previous URL is not intentionally cleared.
 
 This is still a prepared migration, not an applied one. Do not apply it before Migration 06 has passed verification. After both migrations, test upload, replacement, deletion, cross-branch denial, and public URL rendering on the existing Dev Owner account.
+
+
+## 18. Executable migration 08 prepared — least-privilege browser table grants (2026-12-31)
+
+File: `supabase/dev/08_revoke_browser_table_access.sql`.
+
+Status: committed to the Dev integration branch; **prepared but NOT executed**. This migration is deliberately staged after 06 and 07 and after end-to-end browser tests. Do not run it yet.
+
+The preflight verifies all 12 audited public tables exist, RLS is enabled on each, and the full required SECURITY DEFINER RPC/helper set from migrations 01–07 exists with the approved fixed search path. It then revokes direct table privileges from `PUBLIC`, `anon`, and `authenticated` on the 12 application tables. It does not alter service_role grants, RPC execute grants, RLS policies, Storage, or existing rows. The final one-cell verification checks that anon/authenticated have no direct SELECT/INSERT/UPDATE/DELETE/TRUNCATE/REFERENCES/TRIGGER privileges and PUBLIC has no direct table privileges.
+
+Reason for staging: the current Dev frontend source scan found no literal direct PostgREST table calls; all browser data operations are now routed through RPCs. Nevertheless, this grant lockdown must wait until migrations 06/07 execute and existing Owner/Customer accounts pass browser regression and negative cross-branch authorization tests. This file is a prepared security step, not authorization to apply it prematurely.
