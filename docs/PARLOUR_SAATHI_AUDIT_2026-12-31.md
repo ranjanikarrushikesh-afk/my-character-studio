@@ -97,3 +97,13 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 - Follow-up static review corrected PUBLIC ACL verification to inspect ACL grantee OID 0 rather than treating `public` as a database role.
 - GitHub commits: onboarding source `a70a0d08fa2c3151ef15ac5e32998f945be0d037`; ACL verification correction `2a54b43071b2dce2e6ad80d0ce6ea40d9f4fed20`; README `59eae03345f27f2c78b75c7188e62a3943c3cd0f`.
 - No SQL was executed in Supabase. No Dev or Production database state changed. Migrations 09 and 10 remain unexecuted; Migration 08 remains blocked.
+
+
+## Onboarding frontend-to-database mapping review (2026-12-31)
+
+- Frontend `createOwnerParlourWithOnboarding` calls the recovered RPC with all 11 named arguments and derives the authenticated user from the active Supabase session; it does not send a client-selected `created_by` or membership role.
+- The frontend creates exactly seven weekly-hours objects for day indexes 0–6. Selected holidays become `is_open=false` with null opening/closing/break times; open days carry the selected opening, closing and break times. This matches the SQL RPC's seven-unique-day validation and storage mapping.
+- The RPC creates the profile, organization, draft branch, trigger-created branch-owner membership, organization-owner membership, and seven business-hour rows in one PostgreSQL transaction. The client then verifies success and resolves capabilities.
+- Default slot duration, auto-generation preference, generated slots, WhatsApp number and optional logo are handled after core onboarding by the settings RPC / Storage path. Failures are surfaced as a partial-save state with retry; they are not part of the core onboarding transaction. Logo Storage cannot participate in the SQL transaction.
+- Remote owner hydration separately reads `businessHours` and maps per-day opening/closing/break values and weekly holidays into Settings. Thus weekly business hours are not dependent on the browser's local-only onboarding state.
+- This is source-level mapping review only; it is not a new end-to-end onboarding test. Do not claim the complete onboarding-to-Settings flow has passed on a newly created account until a controlled Dev test is run.
