@@ -50,7 +50,7 @@ as $slot$
 begin
   if p_slot is null or length(btrim(p_slot)) > 24 then return null; end if;
   return btrim(p_slot)::time without time zone;
-exception when invalid_text_representation or datetime_field_overflow then
+exception when invalid_text_representation or invalid_datetime_format or datetime_field_overflow then
   return null;
 end
 $slot$;
