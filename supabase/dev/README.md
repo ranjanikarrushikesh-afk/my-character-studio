@@ -13,6 +13,10 @@
 - `07_parlour_logo_storage.sql` — executed.
 - `09_restrict_receptionist_dashboard_data.sql` — prepared, **NOT executed**. It removes receptionist access to the full owner dashboard payload until a restricted receptionist view exists.
 - `10_customer_booking_slot_policy.sql` — prepared, **NOT executed**. It enforces configured manual slots, disabled auto-generation, and the configured generated-slot interval inside the trusted customer booking RPC; frontend-only filtering is not relied on.
+
+- Migration 09 preflight also verifies the branch-role and organization-role authorization helper functions exist.
+- Migration 10 preflight verifies the organizations table and both authorization helpers; its post-create verification now aborts the transaction unless the booking RPC is SECURITY DEFINER with the approved fixed search_path, authenticated-only execute permissions, and the private slot parser has no browser/PUBLIC execute permission.
+
 - `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migrations 09 and 10, Owner and Customer browser regression, and negative cross-branch authorization tests pass. Its preflight now checks that both the receptionist restriction and trusted customer slot enforcement are present.
 
 ## Important migration notes
