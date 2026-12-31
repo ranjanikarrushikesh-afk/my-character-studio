@@ -6024,26 +6024,36 @@
         const startM = AvailabilityService.parseTimeToMinutes(timeValue);
         return startM !== null && startM > now.minutes;
       },
-      getNextBookableDateISO(settingsForDate, now = this.getIndiaNowParts()) {
-        const [year, month, day] = now.date.split("-").map(Number);
+      getNextBookableDateISO(settingsForDate, now = this.getIndiaNowParts(), duration = 30, startDateISO = null) {
+        const startISO = startDateISO || now.date;
+        const [year, month, day] = startISO.split("-").map(Number);
         const cursor = new Date(Date.UTC(year, month - 1, day));
-        for (let offset = 0; offset < 14; offset++) {
+        const safeDuration = Math.max(1, Number(duration) || 30);
+        for (let offset = 0; offset < 31; offset++) {
           const iso = cursor.toISOString().slice(0, 10);
           const settings = settingsForDate.call(this, iso);
           if (!settings.isClosedDay) {
-            const closeM = AvailabilityService.parseTimeToMinutes(settings.closingHours);
-            const openM = AvailabilityService.parseTimeToMinutes(settings.openingHours);
-            if (closeM !== null && openM !== null && (offset > 0 || closeM > now.minutes)) return iso;
+            const rawSlots = Array.isArray(settings.slots) && settings.slots.length
+              ? settings.slots
+              : this.buildSlotsFromWindow(settings.openingHours, settings.closingHours, settings.breakStart, settings.breakEnd, 30);
+            const slots = rawSlots.filter(slot => {
+              const startM = AvailabilityService.parseTimeToMinutes(slot);
+              const closeM = AvailabilityService.parseTimeToMinutes(settings.closingHours);
+              if (startM === null || closeM === null || startM + safeDuration > closeM) return false;
+              if (iso === now.date && startM <= now.minutes) return false;
+              return true;
+            });
+            if (slots.length) return iso;
           }
           cursor.setUTCDate(cursor.getUTCDate() + 1);
         }
-        return now.date;
+        return cursor.toISOString().slice(0, 10);
       },
-      getCustomerMinBookingDateISO() {
-        return this.getNextBookableDateISO(this.getCustomerSettingsForDate);
+      getCustomerMinBookingDateISO(duration = 30, startDateISO = null) {
+        return this.getNextBookableDateISO(this.getCustomerSettingsForDate, this.getIndiaNowParts(), duration, startDateISO);
       },
-      getOwnerMinBookingDateISO() {
-        return this.getNextBookableDateISO(this.getOwnerSettingsForDate);
+      getOwnerMinBookingDateISO(duration = 30, startDateISO = null) {
+        return this.getNextBookableDateISO(this.getOwnerSettingsForDate, this.getIndiaNowParts(), duration, startDateISO);
       },
       getCustomerSettingsForDate(dateISO) {
         const hours = Array.isArray(this.customerCatalog?.businessHours) ? this.customerCatalog.businessHours : [];
@@ -10649,10 +10659,14 @@
             bTimeRangePreview.textContent = "";
           }
 
+          if (!this.isBookingStartInFuture(dateVal, bTime.value) && bTime.value) {
+            curCheck = { ok: false, reason: "past_time" };
+          }
           if (!curCheck.ok && bTime.value) {
-            dupAlert.innerHTML = `${Icons.warning} <span>${Utils.esc(this.formatAvailabilityError(curCheck))}</span>`;
+            const timeErr = curCheck.reason === "past_time" ? this.t("custPastTimeErr") : this.formatAvailabilityError(curCheck);
+            dupAlert.innerHTML = `${Icons.warning} <span>${Utils.esc(timeErr)}</span>`;
             dupAlert.style.display = "flex";
-          } else if (!isCustMode && availableSlots.length === 0 && !bTime.value) {
+          } else if (!isCustMode && futureSlots.length === 0 && !bTime.value) {
             dupAlert.innerHTML = `${Icons.warning} <span>${Utils.esc(this.t("noSlotsAvailable"))}</span>`;
             dupAlert.style.display = "flex";
           } else {
@@ -10759,7 +10773,7 @@
           const checkDur = selectedServices.reduce((sum, item) => sum + (Number(item.duration) || 30), 0);
           const scheduleChanged = !isEdit || date !== existing.date || time !== existing.time;
           if (scheduleChanged && !this.isBookingStartInFuture(date, time)) {
-            dupAlert.innerHTML = `${Icons.warning} <span>${Utils.esc(this.t("custPastTimeErr"))}</span>`;
+            dupAlert.innerHTML = `${Icons.warning} <span>${Utils.esc(date < this.getIndiaNowParts().date ? this.t("custPastDateErr") : this.t("custPastTimeErr"))}</span>`;
             dupAlert.style.display = "flex";
             return;
           }
