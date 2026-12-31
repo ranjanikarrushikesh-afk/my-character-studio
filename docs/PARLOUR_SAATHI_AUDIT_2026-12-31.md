@@ -78,3 +78,12 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 - Migration 10 now preflights the `organizations` table, existing customer booking RPC signature, and both authorization helper functions. Its transactional post-create verification aborts unless the replacement booking RPC is SECURITY DEFINER with the approved fixed search_path, authenticated-only execute permission, and the private slot parser has no anon/authenticated/PUBLIC execute permission.
 - Current Migration 09 blob: `bc40394e99a366ce4efb1344803d72ee8fbeee98`; current Migration 10 blob: `00763c528f59a4df119f5c22a63206bbe06bead5`.
 - These are SQL source hardening changes only; neither migration has been executed in Dev or Production.
+
+
+## Owner duration input bounds (2026-12-31)
+
+- The onboarding and Settings duration inputs now declare `max=720`; both submit/save paths clamp values to the database-accepted 15–720 minute range. This prevents a manually entered oversized value from producing a generated slot list that saves locally but is rejected by `save_owner_parlour_settings`.
+- Dev source commit: `1dbc610a86a7fbf6a9221b8baa056d702e4cd961`; source HTML blob: `7bed387ad3f139445617cbca2d4f0cca0f965c30`.
+- Preview commit: `28ecb6cdfc2c7c44b4b9996034f84015d5c3d7bb`; workflow run #33 (`52985107289`) completed successfully. JavaScript validation and Pages deployment passed; exactly one `github-pages` artifact was produced. Preview was verified byte-for-byte equal to Dev source after the two documented Preview-only transforms.
+- Added `supabase/dev/11_read_only_onboarding_rpc_definition.sql`, a single-cell, read-only query to recover the existing onboarding RPC definition and security metadata. It is not a migration and performs no writes.
+- No Supabase database was changed; Migrations 09 and 10 remain prepared but not executed, and Migration 08 remains blocked.
