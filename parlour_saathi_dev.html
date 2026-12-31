@@ -5362,7 +5362,7 @@
         const map={parlourName:"parlourName",ownerName:"ownerName",contactNumber:"contactNumber",whatsappNumber:"whatsappNumber",address:"address",area:"area",city:"city",state:"state",pincode:"pincode",latitude:"latitude",longitude:"longitude",defaultDuration:"defaultDuration",autoGenerateSlots:"autoGenerateSlots",slots:"slots"};
         Object.entries(map).forEach(([key,field])=>{if(dirtySet.has(key))payload[field]=settings?.[key]??null;});
         let logoPending=false;
-        if(dirtySet.has("logo")){const logo=String(settings?.logo||"").trim();if(logo.startsWith("data:"))logoPending=true;else payload.logoUrl=logo||null;if(!dirty.includes("logoUrl"))dirty.push("logoUrl");}
+        if(dirtySet.has("logo")){const logo=String(settings?.logo||"").trim();if(logo.startsWith("data:"))logoPending=true;else{payload.logoUrl=logo||null;if(!dirty.includes("logoUrl"))dirty.push("logoUrl");}}
         const pushHours=["openingHours","closingHours","breakStart","breakEnd"].some(k=>dirtySet.has(k)), pushHolidays=dirtySet.has("weeklyHolidays");
         let hoursPayload=null;
         if(pushHours||pushHolidays){
