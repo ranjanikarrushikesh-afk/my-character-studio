@@ -30,9 +30,8 @@ begin
      or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='appointment_services' and column_name='duration_minutes') then
     raise exception 'Preflight failed: booking columns differ from the audited Dev schema.';
   end if;
-  if to_regprocedure('public.try_parse_booking_slot(text)') is null
-     and to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)') is null then
-    raise exception 'Preflight failed: expected booking RPC signature and slot parser dependencies are unavailable.';
+  if to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)') is null then
+    raise exception 'Preflight failed: expected customer booking RPC signature is unavailable.';
   end if;
   if to_regprocedure('public.has_parlour_role(uuid,text[])') is null
      or to_regprocedure('public.has_organization_role(uuid,text[])') is null then
@@ -282,7 +281,12 @@ begin
     raise exception 'Migration 10 verification failed: customer booking RPC execute grants are not restricted to authenticated.';
   end if;
   if has_function_privilege('anon','public.try_parse_booking_slot(text)','EXECUTE')
-     or has_function_privilege('authenticated','public.try_parse_booking_slot(text)','EXECUTE') then
+     or has_function_privilege('authenticated','public.try_parse_booking_slot(text)','EXECUTE')
+     or exists (
+       select 1 from aclexplode(coalesce((select p.proacl from pg_proc p where p.oid=to_regprocedure('public.try_parse_booking_slot(text)')),
+         acldefault('f',(select p.proowner from pg_proc p where p.oid=to_regprocedure('public.try_parse_booking_slot(text)'))))) ax
+       where ax.grantee=0 and ax.privilege_type='EXECUTE'
+     ) then
     raise exception 'Migration 10 verification failed: private slot parser is executable by browser roles.';
   end if;
   if position('try_parse_booking_slot' in pg_get_functiondef(v_oid))=0
