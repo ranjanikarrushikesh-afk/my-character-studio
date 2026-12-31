@@ -18,10 +18,10 @@ begin
      or to_regclass('public.appointment_services') is null then
     raise exception 'Preflight failed: one or more booking tables are missing.';
   end if;
-  if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='parlours' and column_name='default_duration')
-     or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='parlours' and column_name='auto_generate_slots')
-     or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='parlours' and column_name='slots') then
-    raise exception 'Preflight failed: parlour booking-slot settings are missing.';
+  if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='parlours' and column_name='default_duration' and data_type in ('smallint','integer','bigint'))
+     or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='parlours' and column_name='auto_generate_slots' and data_type='boolean')
+     or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='parlours' and column_name='slots' and data_type='jsonb') then
+    raise exception 'Preflight failed: parlour booking-slot settings are missing or have unexpected data types.';
   end if;
   if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='appointments' and column_name='customer_user_id')
      or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='customers' and column_name='user_id')
@@ -244,6 +244,10 @@ commit;
 select jsonb_build_object(
   'database', current_database(),
   'migration', '10_customer_booking_slot_policy',
+  'slot_helper_present', to_regprocedure('public.try_parse_booking_slot(text)') is not null,
+  'slot_helper_anon_execute', has_function_privilege('anon','public.try_parse_booking_slot(text)','EXECUTE'),
+  'slot_helper_authenticated_execute', has_function_privilege('authenticated','public.try_parse_booking_slot(text)','EXECUTE'),
+  'slot_policy_enforced', position('try_parse_booking_slot' in pg_get_functiondef(to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)'))) > 0,
   'function', (
     select jsonb_build_object(
       'signature', p.oid::regprocedure::text,
