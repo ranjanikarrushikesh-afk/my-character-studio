@@ -50,3 +50,12 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 - Never reset/recreate Dev users, organizations, parlours, bookings, or other existing data.
 - Never execute these Dev SQL files against Production.
 - Do not merge the open draft PR until the remaining database and regression gates pass.
+
+
+## Slot interval consistency fix (2026-12-31)
+
+- Frontend `buildSlotsFromWindow` now clamps `defaultDuration` to 5–720 minutes, matching Migration 10's trusted server-side generated-slot interval. Previously the frontend silently clamped to 15–60 minutes, which could make displayed slots disagree with server validation for configured durations outside that range.
+- Dev source commit: `0f6bc878ae005dca53f5a37360812e0dfacc9e1d`.
+- Preview synced in commit `ee82cdc718841da2516b94b5c350c07ab7acc70a`; workflow run #32 (`52984234638`) succeeded, including inline JavaScript validation and GitHub Pages deployment. Exactly one `github-pages` artifact was produced.
+- Preview `index.html` was verified byte-for-byte equal to the Dev source after the two documented Preview-only transforms (manifest path and removal of service-worker registration).
+- This is a frontend/source + Preview change only. It does not execute Migration 10 or change either Supabase database.
