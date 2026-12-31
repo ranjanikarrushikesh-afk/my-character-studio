@@ -126,7 +126,7 @@ begin
   if 'slots'=any(v_dirty) and (jsonb_typeof(p_settings->'slots')<>'array' or jsonb_array_length(p_settings->'slots')>96) then
     raise exception 'Booking slots must be a valid array of at most 96 entries.';
   end if;
-  if 'slots'=any(v_dirty) and exists(select 1 from jsonb_array_elements(p_settings->'slots') x where jsonb_typeof(x)<>'string' or length(x#>>'{}')>24) then
+  if 'slots'=any(v_dirty) and exists(select 1 from jsonb_array_elements(p_settings->'slots') as item(slot) where jsonb_typeof(item.slot)<>'string' or length(item.slot#>>'{}')>24) then
     raise exception 'Each booking slot must be a text label of at most 24 characters.';
   end if;
   if 'logoUrl'=any(v_dirty) and nullif(p_settings->>'logoUrl','') is not null
@@ -166,11 +166,11 @@ begin
     if jsonb_typeof(p_business_hours)<>'array' or jsonb_array_length(p_business_hours)<>7 then
       raise exception 'Business hours update must contain exactly seven weekdays.';
     end if;
-    if (select count(distinct (x->>'day_of_week')::int) from jsonb_array_elements(p_business_hours) x)<>7
-       or exists(select 1 from jsonb_array_elements(p_business_hours) x where (x->>'day_of_week')::int not between 0 and 6) then
+    if (select count(distinct (d.day->>'day_of_week')::int) from jsonb_array_elements(p_business_hours) as d(day))<>7
+       or exists(select 1 from jsonb_array_elements(p_business_hours) as d(day) where (d.day->>'day_of_week')::int not between 0 and 6) then
       raise exception 'Business hours must contain each weekday exactly once (0–6).';
     end if;
-    for v_day in select value from jsonb_array_elements(p_business_hours)
+    for v_day in select d.day from jsonb_array_elements(p_business_hours) as d(day)
     loop
       v_day_idx := (v_day->>'day_of_week')::int;
       v_open := coalesce((v_day->>'is_open')::boolean,false);
@@ -186,10 +186,10 @@ begin
       end if;
     end loop;
     insert into public.business_hours(parlour_id,day_of_week,is_open,opening_time,closing_time,break_start,break_end)
-    select p_parlour_id,(x->>'day_of_week')::int,(x->>'is_open')::boolean,
-      nullif(x->>'opening_time','')::time,nullif(x->>'closing_time','')::time,
-      nullif(x->>'break_start','')::time,nullif(x->>'break_end','')::time
-    from jsonb_array_elements(p_business_hours) x
+    select p_parlour_id,(d.day->>'day_of_week')::int,(d.day->>'is_open')::boolean,
+      nullif(d.day->>'opening_time','')::time,nullif(d.day->>'closing_time','')::time,
+      nullif(d.day->>'break_start','')::time,nullif(d.day->>'break_end','')::time
+    from jsonb_array_elements(p_business_hours) as d(day)
     on conflict(parlour_id,day_of_week) do update set
       is_open=excluded.is_open,opening_time=excluded.opening_time,closing_time=excluded.closing_time,
       break_start=excluded.break_start,break_end=excluded.break_end;
