@@ -51,3 +51,8 @@ A source scan found 27 direct PostgREST call sites (some are multiple calls with
 ## Implementation checkpoint — 2026-12-31
 
 The Owner-side direct PostgREST call sites in the audited frontend have now been migrated to the Migration 06 RPC contracts: profile, parlour settings, seven-day business hours, owner dashboard data, services, branch customers, and publish readiness/action. A subsequent source scan found zero literal `.from("table")` calls in `parlour_saathi_dev.html`. This does not mean table grants/RLS are ready to tighten: the RPC migration is still pending manual execution in Dev, runtime tests are pending, and Storage upload remains a separate unfinished path. Do not change table grants or policies yet.
+
+
+## Storage follow-up — 2026-12-31
+
+Migration 07 `supabase/dev/07_parlour_logo_storage.sql` is now prepared (not executed). It creates a public business-logo bucket with a 2 MiB image limit and branch-owner/org-owner scoped insert/delete policies. The frontend onboarding logo retry path is wired to upload first, persist the URL through the settings RPC, and only then attempt old-object cleanup. Storage runtime tests remain pending until migrations 06 and 07 are run in Dev. No bucket or Storage policy has yet been created in Supabase.
