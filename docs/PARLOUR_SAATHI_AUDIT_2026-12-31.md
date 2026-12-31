@@ -149,3 +149,40 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 - Before implementation, design a server-side Meta integration with secrets stored only server-side, per-organization/per-branch connection ownership, webhook verification, opt-in/consent and template governance, idempotent event processing, retry/dead-letter handling, message audit/status tracking, and scheduled reminders. Never store access tokens in browser localStorage or expose them to frontend code.
 
 No source code or database behavior was changed in this audit section; documentation only. No SQL was executed.
+
+
+
+## Database security and authorization source audit (2026-12-31)
+
+### High-priority active-state finding — Migration 09 is still pending
+- The currently executed Migration 06 implementation of `get_owner_parlour_data(uuid)` is SECURITY DEFINER and returns full branch-scoped `parlours`, `business_hours`, `services`, `customers`, `appointments`, and `appointment_services` JSON payloads. This includes customer phone data and appointment notes.
+- Its current authorization permits `owner`, `manager`, and `receptionist` branch roles, plus active organization owner/admin roles via the helper. It checks that the branch is not suspended, but does not join/check `organizations.status='active'`.
+- Migration 09 is prepared but NOT executed in Dev. Therefore, until it is executed and verified, a receptionist with an active branch membership can still call the broad dashboard RPC directly, even if the frontend hides the receptionist route. A branch in a suspended organization may also pass this current RPC's branch-status check.
+- Migration 09 source removes receptionist from this broad RPC and requires an active organization. This is the required first remediation, but do not execute it until the prepared SQL is re-reviewed against live Dev state and the planned regression gates are ready. A dedicated limited receptionist read RPC/UI is still required before restoring receptionist dashboard access.
+- Severity: HIGH for role-based overexposure through the authenticated RPC; this is not evidence of anonymous/public exposure. No customer data was queried or disclosed during this source audit.
+
+### Source-level authorization checks that passed review
+- Customer appointment history and cancellation derive identity from `auth.uid()`; both accept either the appointment's `customer_user_id` or a customer row whose `user_id` matches the caller and whose `parlour_id` matches that appointment. Cancellation locks the matching appointment row, permits only pending/confirmed future appointments, and updates only the located appointment.
+- Customer booking derives the user from `auth.uid()`, requires authentication, checks a published branch and active organization (while preserving legacy organization-null branches), validates active services against the selected branch, derives amount/duration from database service rows, checks opening hours/break/configured slots, and relies on the overlap exclusion constraint. Existing guest phone records are not silently linked to a new account.
+- Review submission derives customer identity from `auth.uid()`, requires a completed appointment at the supplied same branch owned by that user, and inserts `is_approved=false`. Public reviews return only approved rows and omit customer identity and appointment IDs.
+- Owner booking derives the actor from `auth.uid()`, requires an active organization and non-suspended branch, checks organization owner/admin or branch owner/manager/receptionist role, validates service IDs against the same branch and active catalogue, calculates price/duration from database rows, and locks an existing appointment within the selected branch before editing. Customer linkage is resolved within that branch; client input cannot set `customers.user_id`.
+- Owner settings, service, customer-upsert and publishing RPCs each perform server-side branch/organization role checks; service/customer/appointment operations are branch-scoped. Organization owner/admin roles are intentionally accepted for branches in their organization.
+- Public catalogue and busy-slot RPCs are limited to published branches in active organizations; busy-slot output contains only start/end intervals, not appointment IDs or customer details.
+- SECURITY DEFINER functions reviewed in migrations 01–10 consistently specify fixed search paths. The customer booking slot parser in Migration 10 is revoked from PUBLIC, anon and authenticated; the customer booking RPC is granted to authenticated only. The reviewed RPC grants generally revoke PUBLIC/anon and grant the intended browser role.
+
+### Important limits and items not yet proven
+- The definitions and ACLs of the pre-existing authorization helpers `has_parlour_role(uuid,text[])`, `has_organization_role(uuid,text[])`, `is_parlour_member(uuid)`, `is_organization_member(uuid)`, and `has_parlour_access(uuid)` are not included in the tracked migration source. Their exact Dev definitions, owners, fixed search paths, execute ACLs, and treatment of inactive memberships/suspended organizations could not be independently verified from GitHub source. Migration preflights only check that the two role helpers exist; existence is not proof of correct semantics.
+- The full migration history is not a self-contained fresh-project schema: base table/constraint DDL and helper-function source are still not fully represented in the ordered migration set. Do not claim fresh-project reproducibility.
+- Static review does not prove runtime behavior under forged IDs, concurrent requests, role changes during transactions, or the actual live Dev helper definitions. No SQL or browser regression was executed as part of this audit.
+- Migration 05 allows receptionists to invoke the booking-write RPC directly for branch bookings. This is separate from the broad dashboard read issue; retain or narrow that permission only after confirming the intended receptionist product capability and testing status transitions. The full dashboard restriction in Migration 09 does not itself revoke this booking-write permission.
+- Migration 08 remains blocked. It must not run until Migration 09 and 10 are executed and verified in Dev, owner/customer flows pass, and negative cross-organization/cross-branch tests demonstrate that foreign IDs and inactive memberships cannot access or mutate data.
+
+### Required next regression gates
+1. Recover and inspect the exact live Dev definitions/ACLs for all authorization helpers; verify inactive memberships deny access and organization/branch suspension is enforced where required.
+2. Verify Migration 09's postconditions and confirm receptionist cannot read the full dashboard RPC directly; confirm owner, org_owner, org_admin and branch manager retain only their intended branch/organization scope.
+3. Test forged foreign-branch appointment, customer, service, review and parlour IDs against every relevant RPC; all must fail without changing rows.
+4. Test customer A cannot list, review, cancel or book against customer B's records; test guest phone collisions cannot claim an existing customer record.
+5. Test receptionist and staff separately for dashboard reads, booking writes, service/settings/publishing writes; assert only explicitly intended capabilities succeed.
+6. Only after Migration 09/10 and these tests pass, reconsider Migration 08's browser-table privilege revocation and run owner/customer regression against the restricted RPC-only data path.
+
+This section is a static source audit and documentation update only. It does not execute SQL, change Dev/Production data, modify frontend behavior, or authorize merging PR #1.
