@@ -21,6 +21,7 @@
 
 
 - `11_read_only_onboarding_rpc_definition.sql` — read-only, one-cell diagnostic to recover the exact existing `create_parlour_onboarding_v1(...)` definition and its security metadata. Run only in Dev; it performs no writes. This is needed because the function's original CREATE FUNCTION source is not yet tracked.
+- `12_onboarding_foundation.sql` — recovered source for `create_parlour_onboarding_v1(...)`, `add_parlour_creator()`, and the `after_parlour_created` trigger. Source was recovered read-only from Dev on 2026-12-31. It includes authenticated-only onboarding RPC ACL, a non-browser-executable trigger function, fixed search paths, preflight and postcondition checks. This is a source-recovery artifact for controlled fresh-project reconstruction; **do not execute it against the existing populated Dev database or Production**. The surrounding base-schema DDL and all fresh-project prerequisites still require a separate completeness audit.
 
 ## Important migration notes
 
