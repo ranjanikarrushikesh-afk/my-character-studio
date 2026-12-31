@@ -383,13 +383,27 @@ BEGIN
 
   IF NOT has_function_privilege('authenticated', v_onboarding, 'EXECUTE')
      OR has_function_privilege('anon', v_onboarding, 'EXECUTE')
-     OR has_function_privilege('public', v_onboarding, 'EXECUTE') THEN
+     OR EXISTS (
+       SELECT 1
+       FROM aclexplode(coalesce(
+         (SELECT proacl FROM pg_proc WHERE oid = v_onboarding),
+         acldefault('f', (SELECT proowner FROM pg_proc WHERE oid = v_onboarding))
+       )) a
+       WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+     ) THEN
     RAISE EXCEPTION 'Onboarding foundation verification failed: onboarding RPC ACL is not authenticated-only.';
   END IF;
 
   IF has_function_privilege('anon', v_trigger_fn, 'EXECUTE')
      OR has_function_privilege('authenticated', v_trigger_fn, 'EXECUTE')
-     OR has_function_privilege('public', v_trigger_fn, 'EXECUTE') THEN
+     OR EXISTS (
+       SELECT 1
+       FROM aclexplode(coalesce(
+         (SELECT proacl FROM pg_proc WHERE oid = v_trigger_fn),
+         acldefault('f', (SELECT proowner FROM pg_proc WHERE oid = v_trigger_fn))
+       )) a
+       WHERE a.grantee = 0 AND a.privilege_type = 'EXECUTE'
+     ) THEN
     RAISE EXCEPTION 'Onboarding foundation verification failed: trigger function must not be browser/PUBLIC executable.';
   END IF;
 
