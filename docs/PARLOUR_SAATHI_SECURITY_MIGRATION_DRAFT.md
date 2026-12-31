@@ -111,7 +111,7 @@ Before enabling restrictive grants/policies, move or confirm these direct operat
 - Dashboard direct reads -> role-specific read RPCs or safe scoped views; do not expose phone/notes to all branch roles.
 - Public marketplace/reviews/customer booking flows -> the seven missing RPCs and review RPC.
 
-Multi-branch correction is mandatory before production: current `resolveOwnerParlour()` assumes one branch membership and throws `MULTI_PARLOUR`; replace with organization-aware branch selection and active-membership filtering. Do not silently select an arbitrary branch.
+Multi-branch status (source reviewed 2026-12-31): the current Dev frontend no longer assumes a single branch. `get_my_owner_context()` returns active organization memberships and direct active branch memberships; the client filters suspended organizations/branches, derives the authorized branch list, restores the saved branch selection, and exposes a header branch switcher when more than one authorized branch exists. The legacy `resolveOwnerParlour()` wrapper currently selects the saved active branch or first authorized branch for initial entry; this is not the same as a create-branch workflow. No owner-facing add/create-branch workflow or dedicated branch-creation RPC was found in the current frontend/migration set. Before production, complete and test branch creation, org/branch administration, explicit first-time selection when multiple branches exist, and negative cross-organization/branch authorization. Do not silently treat branch switching as branch creation.
 
 ## 7. Implementation sequence
 
