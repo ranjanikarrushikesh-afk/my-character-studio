@@ -318,3 +318,26 @@ Changes:
 - The owner-context RPC is informational only; it does not grant write access. No database migration or Supabase data change was made for this frontend update.
 
 Static checks confirmed the old direct `parlour_members` query is absent from the frontend and the RPC call/branch-selection flow is present. This is not yet a browser/runtime test. Validate single-branch owner login, multi-branch selection, cancel behavior, and branch-specific state on Dev before moving on to other owner operations. Do not tighten table grants/RLS or merge the PR yet.
+
+
+## 16. Executable migration 06 prepared — Owner operations RPCs and frontend migration (2026-12-31)
+
+File: `supabase/dev/06_owner_operations_rpc.sql`.
+
+Status: committed to `parlour-saathi-dev-rpc-integration`; **prepared but NOT yet executed in Supabase Dev**. Do not paste it into Production.
+
+The migration creates nine SECURITY DEFINER functions with fixed `search_path=pg_catalog, public, auth, pg_temp`, revokes execution from PUBLIC/anon, and grants authenticated execution:
+- `get_my_profile()` and `save_my_profile(text,text)` — caller's own profile only.
+- `save_owner_parlour_settings(uuid,jsonb,text[],jsonb)` — allowlisted branch settings, optional own profile fields, and a validated seven-day business-hours upsert in one transaction. Organization owner/admin or branch owner authorization is checked server-side. It does not change publication status.
+- `get_owner_parlour_data(uuid)` — branch-scoped Owner dashboard payload (parlour, hours, services, customers, appointments and service snapshots) for active organization owner/admin or authorized branch owner/manager/receptionist.
+- `save_owner_service(...) and delete_owner_service(uuid,uuid)` — branch-scoped service writes; referenced services are deactivated so historical appointment snapshots remain intact.
+- `upsert_branch_customer(uuid,text,text)` — branch-scoped customer upsert; does not link or change a customer's auth identity.
+- `get_owner_publish_readiness(uuid)` and `publish_owner_parlour(uuid)` — server-side readiness and publish-time revalidation; no client-side readiness result is trusted as authorization.
+
+The migration preflights all columns and existing helper functions used by these contracts. It changes no table grants, RLS policies, Storage objects, or existing rows. Its final verification returns one JSON cell.
+
+Frontend file `parlour_saathi_dev.html` has been updated to use these RPCs for profile, Owner Settings, dashboard pull, service save/delete, customer upsert, publish readiness and publish. The onboarding extras path was also moved off direct `parlours` table reads/writes. A source scan after these edits found **zero literal direct PostgREST table calls** (`.from("table")`) in the reviewed Dev frontend. Logo file upload itself remains intentionally unavailable until the `parlour-logos` Storage bucket and branch-scoped Storage policies are designed and tested; no bucket or permissive policy was created.
+
+The Dev Preview repository `ranjanikarrushikesh-afk/parlour-saathi-dev-preview` was synchronized from this Dev integration source while preserving its Dev-only Supabase URL, `manifest.webmanifest` reference, and disabled service-worker registration. The English tagline was corrected to `Your Parlour's Smart Partner!`; Marathi and Hindi tagline strings remain localized.
+
+Important validation boundary: this is a code/static integration checkpoint only. Migration 06 has not yet been executed, and runtime tests against the four existing Dev identities have not yet been performed. Keep table grants/RLS unchanged until Migration 06 is executed and its one-cell verification succeeds, then run owner/customer regression tests. Do not recreate or reset any existing identity/data.
