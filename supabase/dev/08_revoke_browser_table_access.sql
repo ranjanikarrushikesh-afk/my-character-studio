@@ -1,6 +1,6 @@
 -- Parlour Saathi / Dev only
 -- Migration 08: revoke browser-role direct access to private application tables.
--- DO NOT execute until migrations 06 and 07 pass and owner/customer browser regression tests succeed.
+-- DO NOT execute until migrations 06, 07 and 09 pass and owner/customer browser regression tests succeed.
 -- SECURITY DEFINER RPCs remain the only browser data path; service_role grants are untouched.
 begin;
 set local search_path=pg_catalog,public,auth,storage,pg_temp;
@@ -41,6 +41,7 @@ declare
     'public.can_manage_parlour_logo(text)'
   ];
   v_missing_rpc text[];
+  v_dashboard_def text;
 begin
   select array_agg(t order by t) into v_missing
   from unnest(v_tables) t
@@ -67,6 +68,15 @@ begin
       or not ('search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(p.proconfig,array[]::text[])))
   ) then
     raise exception 'Migration 08 preflight failed; one or more browser RPCs/helpers is not SECURITY DEFINER with the approved fixed search_path.';
+  end if;
+
+  -- Migration 09 must remove the broad receptionist dashboard payload before
+  -- direct table grants are revoked. Until a field-limited receptionist RPC/UI
+  -- exists, receptionists must not be able to call the full owner dashboard RPC.
+  select pg_get_functiondef(to_regprocedure('public.get_owner_parlour_data(uuid)'))
+    into v_dashboard_def;
+  if position('receptionist' in lower(v_dashboard_def))>0 then
+    raise exception 'Migration 08 preflight failed; run migration 09 to block receptionist access to the full owner dashboard payload.';
   end if;
 end
 $preflight$;
