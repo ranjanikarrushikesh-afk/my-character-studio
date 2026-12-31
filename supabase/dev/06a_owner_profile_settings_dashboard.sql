@@ -234,4 +234,8 @@ begin
   ) into v_out;
   return v_out;
 end $$;
+revoke all on function public.get_my_profile() from public, anon, authenticated;
+revoke all on function public.save_my_profile(text,text) from public, anon, authenticated;
+revoke all on function public.save_owner_parlour_settings(uuid,jsonb,text[],jsonb) from public, anon, authenticated;
+revoke all on function public.get_owner_parlour_data(uuid) from public, anon, authenticated;
 commit;
