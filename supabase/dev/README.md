@@ -19,6 +19,9 @@
 
 - `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migrations 09 and 10, Owner and Customer browser regression, and negative cross-branch authorization tests pass. Its preflight now checks that both the receptionist restriction and trusted customer slot enforcement are present.
 
+
+- `11_read_only_onboarding_rpc_definition.sql` — read-only, one-cell diagnostic to recover the exact existing `create_parlour_onboarding_v1(...)` definition and its security metadata. Run only in Dev; it performs no writes. This is needed because the function's original CREATE FUNCTION source is not yet tracked.
+
 ## Important migration notes
 
 - `06_owner_operations_rpc.sql` is superseded and intentionally a no-op. Do not execute the old monolithic bundle. Use only `06a_owner_profile_settings_dashboard.sql`, `06b_owner_services_customers.sql`, and `06c_owner_publishing_permissions.sql`.
