@@ -22,3 +22,12 @@
 - `create_parlour_onboarding_v1(text,text,text,text,text,text,text,text,double precision,double precision,jsonb)` exists in Dev and was previously executed and functionally tested for idempotent retry. However, its complete CREATE FUNCTION source is **not currently tracked in this repository**. Recover and commit that exact source before treating this folder as a reproducible fresh-project migration set. Do not recreate or rerun it against the existing Dev data.
 - Do not run every SQL file in this directory as a batch. Follow the explicit execution state above.
 - Preserve all existing Dev Auth users, organizations, parlours, bookings, and data. No reset or recreation.
+
+
+## Slot interval consistency fix (2026-12-31)
+
+- Frontend `buildSlotsFromWindow` now clamps `defaultDuration` to 5–720 minutes, matching Migration 10's trusted server-side generated-slot interval. Previously the frontend silently clamped to 15–60 minutes, which could make displayed slots disagree with server validation for configured durations outside that range.
+- Dev source commit: `0f6bc878ae005dca53f5a37360812e0dfacc9e1d`.
+- Preview synced in commit `ee82cdc718841da2516b94b5c350c07ab7acc70a`; workflow run #32 (`52984234638`) succeeded, including inline JavaScript validation and GitHub Pages deployment. Exactly one `github-pages` artifact was produced.
+- Preview `index.html` was verified byte-for-byte equal to the Dev source after the two documented Preview-only transforms (manifest path and removal of service-worker registration).
+- This is a frontend/source + Preview change only. It does not execute Migration 10 or change either Supabase database.
