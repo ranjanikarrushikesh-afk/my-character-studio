@@ -145,7 +145,7 @@ begin
     select full_name,phone into v_profile_name,v_profile_phone from public.profiles where id=v_uid;
     v_profile_name := case when 'ownerName'=any(v_dirty) then btrim(coalesce(p_settings->>'ownerName','')) else v_profile_name end;
     v_profile_phone := case when 'contactNumber'=any(v_dirty) then regexp_replace(coalesce(p_settings->>'contactNumber',''),'[^0-9]','','g') else v_profile_phone end;
-    if coalesce(v_profile_name,'')<>'' and coalesce(v_profile_phone,'') ~ '^[6-9][0-9]{9}$' then
+    if coalesce(v_profile_name,'')<>'' then
       insert into public.profiles(id,full_name,phone) values(v_uid,v_profile_name,v_profile_phone)
       on conflict(id) do update set full_name=excluded.full_name,phone=excluded.phone;
     end if;
