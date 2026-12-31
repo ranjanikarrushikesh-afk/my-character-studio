@@ -10451,7 +10451,7 @@
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">${Utils.esc(this.t("date"))} *</label>
-              <input type="date" class="input" id="bDate" min="${Utils.esc(this.getOwnerMinBookingDateISO())}" value="${Utils.esc(defaultDate)}" />
+              <input type="date" class="input" id="bDate" min="${Utils.esc(isEdit ? existing.date : this.getOwnerMinBookingDateISO())}" value="${Utils.esc(defaultDate)}" />
             </div>
             <div class="form-group">
               <label class="form-label">${Utils.esc(this.t("status"))}</label>
@@ -10757,7 +10757,8 @@
           if (!valid) return;
 
           const checkDur = selectedServices.reduce((sum, item) => sum + (Number(item.duration) || 30), 0);
-          if (!this.isBookingStartInFuture(date, time)) {
+          const scheduleChanged = !isEdit || date !== existing.date || time !== existing.time;
+          if (scheduleChanged && !this.isBookingStartInFuture(date, time)) {
             dupAlert.innerHTML = `${Icons.warning} <span>${Utils.esc(this.t("custPastTimeErr"))}</span>`;
             dupAlert.style.display = "flex";
             return;
