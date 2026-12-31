@@ -12,6 +12,10 @@ begin
   if to_regprocedure('public.get_owner_parlour_data(uuid)') is null then
     raise exception 'Migration 09 preflight failed: get_owner_parlour_data(uuid) is missing.';
   end if;
+  if to_regprocedure('public.has_parlour_role(uuid,text[])') is null
+     or to_regprocedure('public.has_organization_role(uuid,text[])') is null then
+    raise exception 'Migration 09 preflight failed: active branch and organization authorization helpers are missing.';
+  end if;
 end
 $preflight$;
 
