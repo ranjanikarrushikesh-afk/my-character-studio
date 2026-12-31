@@ -1,0 +1,22 @@
+# Parlour Saathi — Dev database change log
+
+**Scope:** `Parlour-Saathi-Dev` only. Never run these files against Production (`Parlour-Saathi`).
+
+## Verified execution state (2026-12-31)
+
+- `01_safe_read_rpc_foundation.sql` — executed.
+- `02_review_security_rpc.sql` — executed.
+- `03_customer_history_cancel_rpc.sql` — executed.
+- `04_customer_booking_rpc.sql` — executed.
+- `05_owner_booking_rpc.sql` — executed.
+- Migration 06 — executed as the three authoritative files `06a`, `06b`, and `06c`.
+- `07_parlour_logo_storage.sql` — executed.
+- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Owner and Customer browser regression plus negative cross-branch authorization tests pass.
+
+## Important migration notes
+
+- `06_owner_operations_rpc.sql` is superseded and intentionally a no-op. Do not execute the old monolithic bundle. Use only `06a_owner_profile_settings_dashboard.sql`, `06b_owner_services_customers.sql`, and `06c_owner_publishing_permissions.sql`.
+- `00_read_only_preflight.sql` and `01_remaining_inputs_read_only.sql` are diagnostic/read-only scripts, not schema migrations.
+- `create_parlour_onboarding_v1(text,text,text,text,text,text,text,text,double precision,double precision,jsonb)` exists in Dev and was previously executed and functionally tested for idempotent retry. However, its complete CREATE FUNCTION source is **not currently tracked in this repository**. Recover and commit that exact source before treating this folder as a reproducible fresh-project migration set. Do not recreate or rerun it against the existing Dev data.
+- Do not run every SQL file in this directory as a batch. Follow the explicit execution state above.
+- Preserve all existing Dev Auth users, organizations, parlours, bookings, and data. No reset or recreation.
