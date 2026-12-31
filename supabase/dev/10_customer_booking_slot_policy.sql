@@ -15,7 +15,8 @@ begin
      or to_regclass('public.parlours') is null
      or to_regclass('public.business_hours') is null
      or to_regclass('public.services') is null
-     or to_regclass('public.appointment_services') is null then
+     or to_regclass('public.appointment_services') is null
+     or to_regclass('public.organizations') is null then
     raise exception 'Preflight failed: one or more booking tables are missing.';
   end if;
   if not exists (select 1 from information_schema.columns where table_schema='public' and table_name='parlours' and column_name='default_duration' and data_type in ('smallint','integer','bigint'))
@@ -28,6 +29,14 @@ begin
      or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='business_hours' and column_name='break_start')
      or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='appointment_services' and column_name='duration_minutes') then
     raise exception 'Preflight failed: booking columns differ from the audited Dev schema.';
+  end if;
+  if to_regprocedure('public.try_parse_booking_slot(text)') is null
+     and to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)') is null then
+    raise exception 'Preflight failed: expected booking RPC signature and slot parser dependencies are unavailable.';
+  end if;
+  if to_regprocedure('public.has_parlour_role(uuid,text[])') is null
+     or to_regprocedure('public.has_organization_role(uuid,text[])') is null then
+    raise exception 'Preflight failed: active branch and organization authorization helpers are missing.';
   end if;
   if not exists (
     select 1 from pg_constraint
@@ -250,6 +259,39 @@ grant execute on function public.create_customer_booking(uuid, uuid[], date, tim
 
 comment on function public.create_customer_booking(uuid, uuid[], date, time, text, text, text)
   is 'Creates a pending booking for the authenticated customer; validates published parlour, active same-branch services, opening hours, break, configured/generated booking slots, and slot conflicts. Does not link an unverified phone to an existing guest record.';
+
+do $verify_rpc$
+declare
+  v_oid oid := to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)');
+  v_cfg text[];
+begin
+  if v_oid is null then
+    raise exception 'Migration 10 verification failed: customer booking RPC is missing.';
+  end if;
+  select p.proconfig into v_cfg from pg_proc p where p.oid=v_oid;
+  if not (select p.prosecdef from pg_proc p where p.oid=v_oid)
+     or not ('search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(v_cfg,array[]::text[]))) then
+    raise exception 'Migration 10 verification failed: customer booking RPC must be SECURITY DEFINER with a fixed search_path.';
+  end if;
+  if has_function_privilege('anon',v_oid,'EXECUTE')
+     or not has_function_privilege('authenticated',v_oid,'EXECUTE')
+     or exists (
+       select 1 from aclexplode(coalesce((select p.proacl from pg_proc p where p.oid=v_oid),acldefault('f',(select p.proowner from pg_proc p where p.oid=v_oid)))) ax
+       where ax.grantee=0 and ax.privilege_type='EXECUTE'
+     ) then
+    raise exception 'Migration 10 verification failed: customer booking RPC execute grants are not restricted to authenticated.';
+  end if;
+  if has_function_privilege('anon','public.try_parse_booking_slot(text)','EXECUTE')
+     or has_function_privilege('authenticated','public.try_parse_booking_slot(text)','EXECUTE') then
+    raise exception 'Migration 10 verification failed: private slot parser is executable by browser roles.';
+  end if;
+  if position('try_parse_booking_slot' in pg_get_functiondef(v_oid))=0
+     or position('auto_generate_slots' in pg_get_functiondef(v_oid))=0
+     or position('default_duration' in pg_get_functiondef(v_oid))=0 then
+    raise exception 'Migration 10 verification failed: server-side slot policy is incomplete.';
+  end if;
+end
+$verify_rpc$;
 
 commit;
 
