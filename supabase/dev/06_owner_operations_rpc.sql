@@ -45,7 +45,7 @@ $preflight$;
 
 create or replace function public.get_my_profile()
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_uid uuid := auth.uid(); v jsonb;
 begin
@@ -56,7 +56,7 @@ end $$;
 
 create or replace function public.save_my_profile(p_full_name text,p_phone text)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_uid uuid := auth.uid(); v_name text := btrim(coalesce(p_full_name,'')); v_phone text;
         v jsonb;
@@ -75,7 +75,7 @@ create or replace function public.save_owner_parlour_settings(
   p_parlour_id uuid,p_settings jsonb,p_dirty_fields text[],p_business_hours jsonb default null
 )
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare
   v_uid uuid := auth.uid(); v_org uuid; v_status text; v_dirty text[] := coalesce(p_dirty_fields,array[]::text[]);
@@ -208,7 +208,7 @@ end $$;
 
 create or replace function public.get_owner_parlour_data(p_parlour_id uuid)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_uid uuid:=auth.uid(); v_org uuid; v_out jsonb;
 begin
@@ -237,7 +237,7 @@ create or replace function public.save_owner_service(
   p_parlour_id uuid,p_service_id uuid,p_name text,p_description text,p_price numeric,p_duration_minutes int,p_is_active boolean
 )
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_uid uuid:=auth.uid(); v_org uuid; v_row public.services%rowtype;
 begin
@@ -267,7 +267,7 @@ end $$;
 
 create or replace function public.delete_owner_service(p_parlour_id uuid,p_service_id uuid)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_org uuid; v_used boolean;
 begin
@@ -291,7 +291,7 @@ end $$;
 
 create or replace function public.upsert_branch_customer(p_parlour_id uuid,p_name text,p_phone text)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_org uuid; v_phone text; v_row public.customers%rowtype;
 begin
@@ -314,7 +314,7 @@ end $$;
 
 create or replace function public.get_owner_publish_readiness(p_parlour_id uuid)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_org uuid; v_p public.parlours%rowtype; v_missing text[]:=array[]::text[];
 begin
@@ -348,7 +348,7 @@ end $$;
 
 create or replace function public.publish_owner_parlour(p_parlour_id uuid)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_org uuid; v_p public.parlours%rowtype; v_ready jsonb; v_missing jsonb;
 begin
@@ -512,7 +512,7 @@ end $$;
 
 create or replace function public.get_owner_parlour_data(p_parlour_id uuid)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_uid uuid:=auth.uid(); v_org uuid; v_out jsonb;
 begin
@@ -541,7 +541,7 @@ create or replace function public.save_owner_service(
   p_parlour_id uuid,p_service_id uuid,p_name text,p_description text,p_price numeric,p_duration_minutes int,p_is_active boolean
 )
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_uid uuid:=auth.uid(); v_org uuid; v_row public.services%rowtype;
 begin
@@ -571,7 +571,7 @@ end $$;
 
 create or replace function public.delete_owner_service(p_parlour_id uuid,p_service_id uuid)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_org uuid; v_used boolean;
 begin
@@ -595,7 +595,7 @@ end $$;
 
 create or replace function public.upsert_branch_customer(p_parlour_id uuid,p_name text,p_phone text)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_org uuid; v_phone text; v_row public.customers%rowtype;
 begin
@@ -618,7 +618,7 @@ end $$;
 
 create or replace function public.get_owner_publish_readiness(p_parlour_id uuid)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_org uuid; v_p public.parlours%rowtype; v_missing text[]:=array[]::text[];
 begin
@@ -652,7 +652,7 @@ end $$;
 
 create or replace function public.publish_owner_parlour(p_parlour_id uuid)
 returns jsonb language plpgsql security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare v_org uuid; v_p public.parlours%rowtype; v_ready jsonb; v_missing jsonb;
 begin
