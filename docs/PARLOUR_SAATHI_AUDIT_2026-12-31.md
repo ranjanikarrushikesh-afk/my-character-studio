@@ -87,3 +87,13 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 - Preview commit: `28ecb6cdfc2c7c44b4b9996034f84015d5c3d7bb`; workflow run #33 (`52985107289`) completed successfully. JavaScript validation and Pages deployment passed; exactly one `github-pages` artifact was produced. Preview was verified byte-for-byte equal to Dev source after the two documented Preview-only transforms.
 - Added `supabase/dev/11_read_only_onboarding_rpc_definition.sql`, a single-cell, read-only query to recover the existing onboarding RPC definition and security metadata. It is not a migration and performs no writes.
 - No Supabase database was changed; Migrations 09 and 10 remain prepared but not executed, and Migration 08 remains blocked.
+
+
+## Onboarding source recovery checkpoint (2026-12-31)
+
+- Recovered the exact Dev definition of `create_parlour_onboarding_v1(text,text,text,text,text,text,text,text,double precision,double precision,jsonb)` using the read-only catalog diagnostic. Verified owner `postgres`, `SECURITY DEFINER`, fixed search_path `pg_catalog, public, auth, pg_temp`, authenticated execute true, anon/PUBLIC execute false.
+- Recovered `add_parlour_creator()` and the enabled `after_parlour_created` trigger. Verified owner `postgres`, language `plpgsql`, `SECURITY DEFINER`, fixed search_path `pg_catalog, public, pg_temp`, and anon/authenticated/PUBLIC execute false. The trigger inserts `(NEW.id, NEW.created_by, 'owner')` into `public.parlour_members`.
+- Added `supabase/dev/12_onboarding_foundation.sql` as a source-recovery artifact, including both functions, trigger definition, grants, preflight and postcondition checks. Added an explicit README warning: do not execute this against populated Dev or Production. This does not establish that all base-schema DDL is reproducible for a brand-new project.
+- Follow-up static review corrected PUBLIC ACL verification to inspect ACL grantee OID 0 rather than treating `public` as a database role.
+- GitHub commits: onboarding source `a70a0d08fa2c3151ef15ac5e32998f945be0d037`; ACL verification correction `2a54b43071b2dce2e6ad80d0ce6ea40d9f4fed20`; README `59eae03345f27f2c78b75c7188e62a3943c3cd0f`.
+- No SQL was executed in Supabase. No Dev or Production database state changed. Migrations 09 and 10 remain unexecuted; Migration 08 remains blocked.
