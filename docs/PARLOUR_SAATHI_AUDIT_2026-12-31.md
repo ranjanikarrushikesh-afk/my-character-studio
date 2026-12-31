@@ -70,3 +70,11 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 - Re-fetched both HTML files and verified exact byte-for-byte equality after the two documented Preview-only transforms (manifest path and removal of source service-worker registration). Preview has no service-worker registration and references `./manifest.webmanifest`.
 - Re-inspected `getNextBookableDateISO` and `AvailabilityService.getAvailableSlots`: both reject candidate slots that overlap the configured break or exceed closing time for the selected service duration. No further change was needed in that path.
 - This remains a source/Preview-only change. Migrations 09 and 10 remain prepared but NOT executed; Migration 08 remains blocked. No Supabase database was changed.
+
+
+## Migration preflight hardening (2026-12-31)
+
+- Migration 09 now preflights both `has_parlour_role(uuid,text[])` and `has_organization_role(uuid,text[])` before replacing the owner dashboard RPC.
+- Migration 10 now preflights the `organizations` table, existing customer booking RPC signature, and both authorization helper functions. Its transactional post-create verification aborts unless the replacement booking RPC is SECURITY DEFINER with the approved fixed search_path, authenticated-only execute permission, and the private slot parser has no anon/authenticated/PUBLIC execute permission.
+- Current Migration 09 blob: `bc40394e99a366ce4efb1344803d72ee8fbeee98`; current Migration 10 blob: `00763c528f59a4df119f5c22a63206bbe06bead5`.
+- These are SQL source hardening changes only; neither migration has been executed in Dev or Production.
