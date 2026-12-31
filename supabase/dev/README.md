@@ -12,7 +12,8 @@
 - Migration 06 — executed as the three authoritative files `06a`, `06b`, and `06c`.
 - `07_parlour_logo_storage.sql` — executed.
 - `09_restrict_receptionist_dashboard_data.sql` — prepared, **NOT executed**. It removes receptionist access to the full owner dashboard payload until a restricted receptionist view exists.
-- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migration 09, Owner and Customer browser regression, and negative cross-branch authorization tests pass.
+- `10_customer_booking_slot_policy.sql` — prepared, **NOT executed**. It enforces configured manual slots, disabled auto-generation, and the configured generated-slot interval inside the trusted customer booking RPC; frontend-only filtering is not relied on.
+- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migrations 09 and 10, Owner and Customer browser regression, and negative cross-branch authorization tests pass. Its preflight now checks that both the receptionist restriction and trusted customer slot enforcement are present.
 
 ## Important migration notes
 
