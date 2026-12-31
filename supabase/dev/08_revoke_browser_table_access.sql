@@ -1,6 +1,6 @@
 -- Parlour Saathi / Dev only
 -- Migration 08: revoke browser-role direct access to private application tables.
--- DO NOT execute until migrations 06, 07 and 09 pass and owner/customer browser regression tests succeed.
+-- DO NOT execute until migrations 06, 07, 09 and 10 pass and owner/customer browser regression plus negative cross-branch tests succeed.
 -- SECURITY DEFINER RPCs remain the only browser data path; service_role grants are untouched.
 begin;
 set local search_path=pg_catalog,public,auth,storage,pg_temp;
@@ -42,6 +42,7 @@ declare
   ];
   v_missing_rpc text[];
   v_dashboard_def text;
+  v_customer_booking_def text;
 begin
   select array_agg(t order by t) into v_missing
   from unnest(v_tables) t
@@ -80,6 +81,16 @@ begin
     into v_dashboard_def;
   if position('receptionist' in lower(v_dashboard_def))>0 then
     raise exception 'Migration 08 preflight failed; run migration 09 to block receptionist access to the full owner dashboard payload.';
+  end if;
+
+  -- The trusted customer booking RPC must enforce owner-configured slots itself;
+  -- frontend-only filtering is not an authorization or booking-integrity boundary.
+  select pg_get_functiondef(to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)'))
+    into v_customer_booking_def;
+  if position('try_parse_booking_slot' in v_customer_booking_def)=0
+     or position('auto_generate_slots' in v_customer_booking_def)=0
+     or position('default_duration' in v_customer_booking_def)=0 then
+    raise exception 'Migration 08 preflight failed; run migration 10 to enforce configured booking slots inside the customer booking RPC.';
   end if;
 end
 $preflight$;
