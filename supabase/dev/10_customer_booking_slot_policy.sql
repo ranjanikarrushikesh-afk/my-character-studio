@@ -57,6 +57,18 @@ $slot$;
 
 revoke all on function public.try_parse_booking_slot(text) from public, anon, authenticated;
 
+do $slot_parser_test$
+begin
+  if public.try_parse_booking_slot('09:00 AM') is distinct from time '09:00'
+     or public.try_parse_booking_slot('02:15 PM') is distinct from time '14:15'
+     or public.try_parse_booking_slot('14:15') is distinct from time '14:15'
+     or public.try_parse_booking_slot('not-a-time') is not null
+     or public.try_parse_booking_slot(null) is not null then
+    raise exception 'Migration 10 stopped: booking slot parser self-test failed.';
+  end if;
+end
+$slot_parser_test$;
+
 create or replace function public.create_customer_booking(
   p_parlour_id uuid,
   p_service_ids uuid[],
