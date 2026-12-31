@@ -126,3 +126,26 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 
 - Follow-up hardening commit `d33968541ae286ab49a3bb3e84b32715ae9f8501` added exact fixed-search_path and postgres-owner postcondition checks for both recovered SECURITY DEFINER functions in `12_onboarding_foundation.sql`. Static re-fetch verified the checks are present. No SQL execution occurred.
 - Corrected stale migration README status text in commit `88dc4c946a14803793aa6cef6c9bd8e1b1522777`. Corrected the security draft's old single-branch assumption in `f517a14595b918d1ac0f3076969cd9033800643f`, then added current-state reconciliation in `6d5b9ad0c5095c3af9287665fea7d06ce3892d31`. Multi-branch audit details recorded in `6a8c62c9254667ed711b810e8f8273d5e02e426c`.
+
+
+## Customer marketplace and WhatsApp source audit (2026-12-31)
+
+### Customer marketplace — implemented foundation
+- Public discovery calls `list_public_parlours_v2`, which returns only published branches in active organizations and a limited public location/name field set. It does not expose appointment/customer data.
+- The customer client can search by name/address/area/city, request browser geolocation, compute Haversine distance, sort by distance, and apply client-side 2/5/10/25 km filters. Coordinates missing from a branch mean it cannot qualify for a radius-filtered result.
+- Selecting a branch loads a public allowlisted catalogue (business contact/address/location, active services/prices/durations, business hours and slot configuration). Public reviews are fetched separately and only approved reviews are displayed; submission is tied server-side to the authenticated customer's completed appointment and moderation remains pending.
+- For the selected branch/date, the client fetches busy intervals only (start/end, no appointment IDs or personal data), combines them with published business hours, break times, and configured/generated slots, and submits through `create_customer_booking`. The server independently validates published/active branch, active same-branch services, customer identity, date/time, hours/break, configured slot policy and overlap constraint. Client availability is therefore a convenience; server RPC remains authoritative.
+
+### Marketplace gaps against the agreed product vision
+- No cross-parlour availability search or automatic nearby alternative recommendation was found. If a chosen parlour/date/time is unavailable, the customer currently sees a slot/error state for that selected parlour; the app does not automatically find nearby branches with that same requested slot, compare reviews/availability, or offer a one-tap alternative booking.
+- Directory cards do not have rating data until a branch's reviews are separately fetched; there is no evidence of a preloaded/ranked review summary in the public directory RPC. The card's phone CTA is conditionally rendered, but `listPublicParlours()` does not map a phone field; the detail catalogue does include a public contact phone. This is a minor UI/data-contract mismatch to fix or remove from the card.
+- Location filtering is client-side after fetching paginated directory results (up to 10 pages × 100 entries), not a server-side geo query. Branches without coordinates are excluded when a radius is selected. Add server-side geospatial filtering/indexing when marketplace scale warrants it.
+- This is source review, not a live multi-parlour marketplace end-to-end test.
+
+### WhatsApp — manual click-to-chat only; no Cloud API automation
+- Source sets `WhatsAppService.cloudApiConnected = false`; `sendViaCloudAPI()` is a stub that always returns `sent:false` with manual `wa.me` mode.
+- Templates are interpolated locally, copied to clipboard, or opened through `https://wa.me/91...`; the UI explicitly tells the owner to review and send manually. Phone Number ID and Business Account ID fields are stored as local metadata only; they are not used to authenticate or send API requests.
+- No Cloud API request client, server Edge Function, webhook endpoint/signature verification, message-status callback handling, durable outbound queue, opt-in/consent record, template approval/sending flow, or scheduled reminder worker was found in the reviewed frontend/source set. No automatic booking confirmation, owner notification, appointment reminder, or follow-up can currently be claimed.
+- Before implementation, design a server-side Meta integration with secrets stored only server-side, per-organization/per-branch connection ownership, webhook verification, opt-in/consent and template governance, idempotent event processing, retry/dead-letter handling, message audit/status tracking, and scheduled reminders. Never store access tokens in browser localStorage or expose them to frontend code.
+
+No source code or database behavior was changed in this audit section; documentation only. No SQL was executed.
