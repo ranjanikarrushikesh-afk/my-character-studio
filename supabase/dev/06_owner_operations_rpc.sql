@@ -67,7 +67,7 @@ begin
   if v_phone !~ '^[6-9][0-9]{9}$' then raise exception 'Enter a valid 10-digit Indian mobile number.'; end if;
   insert into public.profiles(id,full_name,phone) values(v_uid,v_name,v_phone)
   on conflict(id) do update set full_name=excluded.full_name, phone=excluded.phone
-  returning to_jsonb(profiles.*) into v;
+  returning jsonb_build_object('id',id,'full_name',full_name,'phone',phone,'created_at',created_at) into v;
   return v;
 end $$;
 
