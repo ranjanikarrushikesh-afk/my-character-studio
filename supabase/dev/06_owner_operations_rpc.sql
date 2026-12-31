@@ -123,8 +123,11 @@ begin
   if 'longitude'=any(v_dirty) and p_settings->>'longitude' is not null and (p_settings->>'longitude')::numeric not between -180 and 180 then
     raise exception 'Invalid longitude.';
   end if;
-  if 'slots'=any(v_dirty) and (jsonb_typeof(p_settings->'slots')<>'array' or jsonb_array_length(p_settings->'slots')>96) then
-    raise exception 'Booking slots must be a valid array of at most 96 entries.';
+  if 'slots'=any(v_dirty) and jsonb_typeof(p_settings->'slots') is distinct from 'array' then
+    raise exception 'Booking slots must be a JSON array.';
+  end if;
+  if 'slots'=any(v_dirty) and jsonb_array_length(p_settings->'slots')>96 then
+    raise exception 'Booking slots may contain at most 96 entries.';
   end if;
   if 'slots'=any(v_dirty) and exists(select 1 from jsonb_array_elements(p_settings->'slots') as item(slot) where jsonb_typeof(item.slot)<>'string' or length(item.slot#>>'{}')>24) then
     raise exception 'Each booking slot must be a text label of at most 24 characters.';
@@ -163,7 +166,10 @@ begin
   end if;
 
   if v_dirty && array['openingHours','closingHours','breakStart','breakEnd','weeklyHolidays']::text[] then
-    if jsonb_typeof(p_business_hours)<>'array' or jsonb_array_length(p_business_hours)<>7 then
+    if jsonb_typeof(p_business_hours) is distinct from 'array' then
+      raise exception 'Business hours update must be a JSON array.';
+    end if;
+    if jsonb_array_length(p_business_hours)<>7 then
       raise exception 'Business hours update must contain exactly seven weekdays.';
     end if;
     if (select count(distinct (d.day->>'day_of_week')::int) from jsonb_array_elements(p_business_hours) as d(day))<>7
