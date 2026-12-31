@@ -27,7 +27,7 @@ returns boolean
 language plpgsql
 stable
 security definer
-set search_path=pg_catalog,public,auth,pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $function$
 declare
   v_uid uuid:=auth.uid();
