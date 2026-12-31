@@ -381,6 +381,18 @@ BEGIN
     RAISE EXCEPTION 'Onboarding foundation verification failed: SECURITY DEFINER is required.';
   END IF;
 
+  IF (SELECT proconfig FROM pg_proc WHERE oid = v_onboarding)
+       IS DISTINCT FROM ARRAY['search_path=pg_catalog, public, auth, pg_temp']::text[]
+     OR (SELECT proconfig FROM pg_proc WHERE oid = v_trigger_fn)
+       IS DISTINCT FROM ARRAY['search_path=pg_catalog, public, pg_temp']::text[] THEN
+    RAISE EXCEPTION 'Onboarding foundation verification failed: fixed search_path does not match the recovered definitions.';
+  END IF;
+
+  IF (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = v_onboarding) <> 'postgres'
+     OR (SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid = v_trigger_fn) <> 'postgres' THEN
+    RAISE EXCEPTION 'Onboarding foundation verification failed: both SECURITY DEFINER functions must be owned by postgres.';
+  END IF;
+
   IF NOT has_function_privilege('authenticated', v_onboarding, 'EXECUTE')
      OR has_function_privilege('anon', v_onboarding, 'EXECUTE')
      OR EXISTS (
