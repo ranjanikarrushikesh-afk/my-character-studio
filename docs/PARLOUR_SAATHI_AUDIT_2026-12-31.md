@@ -107,3 +107,10 @@ Scope: Dev source branch and Dev Preview only. Production project/database was n
 - Default slot duration, auto-generation preference, generated slots, WhatsApp number and optional logo are handled after core onboarding by the settings RPC / Storage path. Failures are surfaced as a partial-save state with retry; they are not part of the core onboarding transaction. Logo Storage cannot participate in the SQL transaction.
 - Remote owner hydration separately reads `businessHours` and maps per-day opening/closing/break values and weekly holidays into Settings. Thus weekly business hours are not dependent on the browser's local-only onboarding state.
 - This is source-level mapping review only; it is not a new end-to-end onboarding test. Do not claim the complete onboarding-to-Settings flow has passed on a newly created account until a controlled Dev test is run.
+
+
+## Multi-branch onboarding boundary
+
+- The recovered `create_parlour_onboarding_v1` is a first-organization/first-branch onboarding RPC, not an add-branch RPC. It counts active owner memberships for the authenticated user; more than one raises a manual-review exception. One existing owner membership is accepted only as an exact idempotent replay of the same owner profile, organization/parlour details, and all seven business-hour rows. A different branch payload is deliberately rejected.
+- Therefore, do not use this onboarding RPC to add another branch to an existing organization or to onboard another organization for the same account. A separate, explicitly authorized organization/branch creation workflow and UI is still required for the multi-branch SaaS vision.
+- `save_owner_parlour_settings` confirms that `defaultDuration`, `autoGenerateSlots`, and `slots` are stored on the branch, while the onboarding RPC itself atomically stores weekly business hours. The frontend calls this settings RPC for those additional settings after core onboarding and surfaces retryable partial-save failures.
