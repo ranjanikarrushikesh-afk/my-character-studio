@@ -11,7 +11,8 @@
 - `05_owner_booking_rpc.sql` — executed.
 - Migration 06 — executed as the three authoritative files `06a`, `06b`, and `06c`.
 - `07_parlour_logo_storage.sql` — executed.
-- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Owner and Customer browser regression plus negative cross-branch authorization tests pass.
+- `09_restrict_receptionist_dashboard_data.sql` — prepared, **NOT executed**. It removes receptionist access to the full owner dashboard payload until a restricted receptionist view exists.
+- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migration 09, Owner and Customer browser regression, and negative cross-branch authorization tests pass.
 
 ## Important migration notes
 
