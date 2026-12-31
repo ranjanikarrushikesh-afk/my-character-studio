@@ -279,7 +279,7 @@ as $$
 declare v_org uuid; v_phone text; v_row public.customers%rowtype;
 begin
   if auth.uid() is null then raise exception 'Authentication required.'; end if;
-  select organization_id into v_org from public.parlours where id=p_parlour_id and status<>'suspended';
+  select p.organization_id into v_org from public.parlours p join public.organizations o on o.id=p.organization_id and o.status='active' where p.id=p_parlour_id and p.status<>'suspended';
   if not found or v_org is null then raise exception 'Parlour unavailable.'; end if;
   if not (public.has_organization_role(v_org,array['org_owner','org_admin']::text[])
       or public.has_parlour_role(p_parlour_id,array['owner','manager','receptionist']::text[])) then
