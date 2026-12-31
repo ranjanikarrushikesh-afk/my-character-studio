@@ -82,4 +82,7 @@ begin
   returning * into v_row;
   return to_jsonb(v_row);
 end $$;
+revoke all on function public.save_owner_service(uuid,uuid,text,text,numeric,integer,boolean) from public, anon, authenticated;
+revoke all on function public.delete_owner_service(uuid,uuid) from public, anon, authenticated;
+revoke all on function public.upsert_branch_customer(uuid,text,text) from public, anon, authenticated;
 commit;
