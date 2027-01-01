@@ -38,7 +38,7 @@ begin
     raise exception 'Manager test setup stopped: owner and manager accounts must be different.';
   end if;
 
-  select count(*), min(p.id), min(p.organization_id)
+  select count(*), (array_agg(p.id))[1], (array_agg(p.organization_id))[1]
     into v_owner_count, v_parlour, v_org
   from public.parlour_members pm
   join public.parlours p on p.id = pm.parlour_id
