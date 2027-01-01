@@ -8613,6 +8613,53 @@
           return { ok: true };
         };
 
+        const forgotBtn = document.getElementById("authForgotPasswordBtn");
+        if (forgotBtn) forgotBtn.addEventListener("click", async () => {
+          const email = (document.getElementById("authEmailInput")?.value || "").trim();
+          const ensured = ensureAuthClient();
+          if (!ensured.ok) { this.setAuthAlert(false, ensured.reason); this.setAuthCloudPanelOpen(true); return; }
+          if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+            this.setAuthAlert(false, "Enter your account email address first."); return;
+          }
+          forgotBtn.disabled = true;
+          try {
+            await SupabaseService.requestPasswordReset(email);
+            this.setAuthAlert(true, "If an account exists for this email, a password reset link has been sent. Check your inbox and spam folder.");
+          } catch (err) { this.setAuthAlert(false, this.formatAuthError(err)); }
+          finally { forgotBtn.disabled = false; }
+        });
+
+        const recoverySubmit = document.getElementById("authRecoverySubmitBtn");
+        if (recoverySubmit) recoverySubmit.addEventListener("click", async () => {
+          const p1 = document.getElementById("authRecoveryPassword")?.value || "";
+          const p2 = document.getElementById("authRecoveryConfirmPassword")?.value || "";
+          const errEl = document.getElementById("authRecoveryPasswordErr");
+          const fail = msg => { if (errEl) { errEl.textContent = msg; errEl.classList.add("show"); } };
+          if (errEl) errEl.classList.remove("show");
+          if (p1.length < 6) return fail("Password must be at least 6 characters.");
+          if (p1 !== p2) return fail("Passwords do not match.");
+          const ensured = ensureAuthClient();
+          if (!ensured.ok) { this.setAuthAlert(false, ensured.reason); return; }
+          recoverySubmit.disabled = true;
+          try {
+            await SupabaseService.updateRecoveredPassword(p1);
+            await SupabaseService.signOut().catch(() => {});
+            this.authRecoveryMode = false;
+            this.authMode = "signin";
+            this.renderAuthScreen();
+            this.setAuthAlert(true, "Password updated successfully. Sign in with your new password.");
+          } catch (err) { this.setAuthAlert(false, this.formatAuthError(err)); }
+          finally { recoverySubmit.disabled = false; }
+        });
+        const recoveryBack = document.getElementById("authRecoveryBackBtn");
+        if (recoveryBack) recoveryBack.addEventListener("click", () => {
+          this.authRecoveryMode = false;
+          SupabaseService.signOut().catch(() => {});
+          this.authMode = "signin";
+          this.renderAuthScreen();
+          this.setAuthAlert(false, "");
+        });
+
         const submitBtn = document.getElementById("authSubmitBtn");
         if (submitBtn) {
           const handleSubmit = async () => {
