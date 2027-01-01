@@ -125,7 +125,7 @@ do $verify$
 declare
   v_bad text[];
   v_tables text[]:=array[
-    'appointment_services','appointments','business_hours','customers',
+    'appointment_services','appointments','business_hours','customer_accounts','customers',
     'organization_members','organizations','parlour_members','parlours',
     'profiles','reviews','services','whatsapp_connections'
   ];
