@@ -226,3 +226,7 @@ The Dev-only SQL sources were updated on branch `parlour-saathi-dev-rpc-integrat
 Updated files:
 - `supabase/dev/09_restrict_receptionist_dashboard_data.sql`
 - `supabase/dev/10_customer_booking_slot_policy.sql`
+
+## Read-only live preflight query for Migrations 09/10 (2027-01-01)
+
+Added `supabase/dev/14_read_only_migration_09_10_preflight.sql` (commit `d37444b41c4531e116a5fd8241a9db30d4465151`). It returns a single JSON cell describing the live Dev dashboard/booking RPC owner, return type, SECURITY DEFINER, search_path and execute ACLs; required role helpers; the validated appointment overlap constraint definition; and slot-setting column types. It performs no writes or schema changes. The user has not yet run this query; its result is the next evidence gate before deciding whether Migration 09/10 are safe to execute in Dev.
