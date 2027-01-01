@@ -16,6 +16,18 @@ begin
      or to_regprocedure('public.has_organization_role(uuid,text[])') is null then
     raise exception 'Migration 09 preflight failed: active branch and organization authorization helpers are missing.';
   end if;
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_roles r on r.oid=p.proowner
+    where p.oid=to_regprocedure('public.get_owner_parlour_data(uuid)')
+      and r.rolname='postgres'
+      and p.prosecdef is true
+      and p.prorettype='jsonb'::regtype
+      and 'search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(p.proconfig,array[]::text[]))
+  ) then
+    raise exception 'Migration 09 preflight failed: existing owner dashboard RPC owner, return type, SECURITY DEFINER or fixed search_path differs from the audited Dev function.';
+  end if;
 end
 $preflight$;
 
@@ -58,8 +70,36 @@ begin
   if position('receptionist' in lower(v_def))>0 then
     raise exception 'Migration 09 verification failed: receptionist still appears in dashboard authorization.';
   end if;
-  if not has_function_privilege('authenticated','public.get_owner_parlour_data(uuid)','EXECUTE') then
-    raise exception 'Migration 09 verification failed: authenticated execute grant missing.';
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_roles r on r.oid=p.proowner
+    where p.oid=to_regprocedure('public.get_owner_parlour_data(uuid)')
+      and r.rolname='postgres'
+      and p.prosecdef is true
+      and p.prorettype='jsonb'::regtype
+      and 'search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(p.proconfig,array[]::text[]))
+  ) then
+    raise exception 'Migration 09 verification failed: owner, return type, SECURITY DEFINER or fixed search_path is incorrect.';
+  end if;
+  if has_function_privilege('anon','public.get_owner_parlour_data(uuid)','EXECUTE')
+     or not has_function_privilege('authenticated','public.get_owner_parlour_data(uuid)','EXECUTE')
+     or not has_function_privilege('service_role','public.get_owner_parlour_data(uuid)','EXECUTE')
+     or exists (
+       select 1
+       from aclexplode(coalesce(
+         (select p.proacl from pg_proc p where p.oid=to_regprocedure('public.get_owner_parlour_data(uuid)')),
+         acldefault('f',(select p.proowner from pg_proc p where p.oid=to_regprocedure('public.get_owner_parlour_data(uuid)')))
+       )) ax
+       where ax.grantee=0 and ax.privilege_type='EXECUTE'
+     ) then
+    raise exception 'Migration 09 verification failed: execute grants must be authenticated/service_role only, with no anon or PUBLIC access.';
+  end if;
+  if position('status=''active''' in v_def)=0
+     or position('status<>''suspended''' in v_def)=0
+     or position('has_organization_role' in v_def)=0
+     or position('has_parlour_role' in v_def)=0 then
+    raise exception 'Migration 09 verification failed: organization/branch lifecycle or role checks are missing.';
   end if;
 end
 $verify$;
