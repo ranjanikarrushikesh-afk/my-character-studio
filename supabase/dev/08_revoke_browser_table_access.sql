@@ -26,6 +26,8 @@ declare
     'public.get_my_submitted_reviews()',
     'public.get_public_parlour_reviews(uuid)',
     'public.submit_customer_review(uuid,uuid,integer,text)',
+    'public.get_my_customer_account()',
+    'public.register_my_customer_account(text,text)',
     'public.get_my_customer_appointments(integer,integer)',
     'public.cancel_customer_booking(uuid)',
     'public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)',
