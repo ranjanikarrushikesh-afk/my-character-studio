@@ -12,12 +12,12 @@
 - Migration 06 — executed as the three authoritative files `06a`, `06b`, and `06c`.
 - `07_parlour_logo_storage.sql` — executed.
 - `09_restrict_receptionist_dashboard_data.sql` — prepared, **NOT executed**. It removes receptionist access to the full owner dashboard payload until a restricted receptionist view exists.
-- `10_customer_booking_slot_policy.sql` — prepared, **NOT executed**. It enforces configured manual slots, disabled auto-generation, and the configured generated-slot interval inside the trusted customer booking RPC; frontend-only filtering is not relied on.
+- `10_customer_booking_slot_policy.sql` — executed in Dev. It enforces configured manual slots, disabled auto-generation, and the configured generated-slot interval inside the trusted customer booking RPC; frontend-only filtering is not relied on.
 
 - Migration 09 preflight also verifies the branch-role and organization-role authorization helper functions exist.
 - Migration 10 preflight verifies the organizations table and both authorization helpers; its post-create verification now aborts the transaction unless the booking RPC is SECURITY DEFINER with the approved fixed search_path, authenticated-only execute permissions, and the private slot parser has no browser/PUBLIC execute permission.
 
-- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migrations 09, 10 and 18, Owner and Customer browser regression, and negative cross-branch authorization tests pass. Its browser-table list now includes `customer_accounts`; preflight checks that the registered Customer gate and trusted slot enforcement are present before revoking direct browser-role table access.
+- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migrations 09, 10, 18 and 19, Owner and Customer browser regression, and negative cross-branch authorization tests pass. Its preflight and revoke/verification lists include `customer_accounts`; it checks registered Customer gates for booking, history, cancellation and review submission before revoking direct browser-role table access.
 
 
 - `11_read_only_onboarding_rpc_definition.sql` — read-only, one-cell diagnostic to recover the exact existing `create_parlour_onboarding_v1(...)` definition and its security metadata. Run only in Dev; it performs no writes. This is needed because the function's original CREATE FUNCTION source is not yet tracked.
@@ -26,6 +26,8 @@
 ## Important migration notes
 
 - `18_registered_customer_booking_enforcement.sql` — prepared, **NOT executed**. Replaces the customer booking RPC so it requires a row in `customer_accounts` for `auth.uid()` and derives the booking name/phone from that registered account (not caller-supplied RPC arguments). It preserves the existing RPC signature and authenticated-only grant model; it does not change table rows, RLS policies, table grants, Storage, or existing bookings. Apply only to `Parlour-Saathi-Dev`, after confirming Migration 17 is present. Customer1 is registered; Customer2 remains unregistered and should be denied at the database boundary.
+
+- `19_registered_customer_history_review_enforcement.sql` — prepared, **NOT executed**. Depends on Migration 17 and protects Customer booking history, cancellation and review submission by requiring a registered `customer_accounts` row for `auth.uid()`. It preserves appointment ownership, cancellation eligibility, completed-appointment review eligibility and pending moderation. No existing rows, table grants, RLS policies or Storage objects are changed.
 
 - `06_owner_operations_rpc.sql` is superseded and intentionally a no-op. Do not execute the old monolithic bundle. Use only `06a_owner_profile_settings_dashboard.sql`, `06b_owner_services_customers.sql`, and `06c_owner_publishing_permissions.sql`.
 - `00_read_only_preflight.sql` and `01_remaining_inputs_read_only.sql` are diagnostic/read-only scripts, not schema migrations.
