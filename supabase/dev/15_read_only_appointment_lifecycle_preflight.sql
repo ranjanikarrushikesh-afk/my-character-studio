@@ -48,17 +48,7 @@ select jsonb_build_object(
   ), '[]'::jsonb),
   'pg_cron_extension_installed', exists(select 1 from pg_extension where extname='pg_cron'),
   'cron_job_catalog_available', to_regclass('cron.job') is not null,
-  'existing_lifecycle_jobs', case
-    when to_regclass('cron.job') is null then '[]'::jsonb
-    else (
-      select coalesce(jsonb_agg(to_jsonb(q) order by q.jobid), '[]'::jsonb)
-      from (
-        select j.jobid, j.schedule, left(j.command, 300) as command, j.active
-        from cron.job j
-        where j.command ilike '%appointment%' or j.jobname ilike '%appointment%'
-      ) q
-    )
-  end,
+  'existing_lifecycle_jobs', 'not_inspected_by_this_read_only_preflight',
   'lifecycle_functions', coalesce((
     select jsonb_agg(jsonb_build_object(
       'signature', p.oid::regprocedure::text,
