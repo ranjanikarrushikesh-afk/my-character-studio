@@ -20,7 +20,6 @@ select jsonb_build_object(
   'pg_cron_extension_installed', exists(
     select 1 from pg_extension where extname='pg_cron'
   ),
-  'cron_job_catalog_available', to_regclass('cron.job') is not null,
   'existing_appointment_rows_changed', false,
   'schema_changed', false,
   'scheduler_changed', false
