@@ -134,5 +134,5 @@ where lower(u.email) = lower('rushir1911+parloursaathi-test2@gmail.com')
     where owner_pm.parlour_id = pm.parlour_id
       and owner_pm.role = 'owner'
       and owner_pm.is_active is true
-      and lower(owner_u.email) = lower('rranjikar45+parloursaathi-test@gmail.com')
+      and owner_pm.user_id = '325337a6-5f66-4c6d-abdf-cea7a60b345c'::uuid
   );
