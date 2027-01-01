@@ -17,7 +17,7 @@
 - Migration 09 preflight also verifies the branch-role and organization-role authorization helper functions exist.
 - Migration 10 preflight verifies the organizations table and both authorization helpers; its post-create verification now aborts the transaction unless the booking RPC is SECURITY DEFINER with the approved fixed search_path, authenticated-only execute permissions, and the private slot parser has no browser/PUBLIC execute permission.
 
-- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migrations 09 and 10, Owner and Customer browser regression, and negative cross-branch authorization tests pass. Its preflight now checks that both the receptionist restriction and trusted customer slot enforcement are present.
+- `08_revoke_browser_table_access.sql` — **NOT executed**. It remains blocked until Migrations 09, 10 and 18, Owner and Customer browser regression, and negative cross-branch authorization tests pass. Its browser-table list now includes `customer_accounts`; preflight checks that the registered Customer gate and trusted slot enforcement are present before revoking direct browser-role table access.
 
 
 - `11_read_only_onboarding_rpc_definition.sql` — read-only, one-cell diagnostic to recover the exact existing `create_parlour_onboarding_v1(...)` definition and its security metadata. Run only in Dev; it performs no writes. This is needed because the function's original CREATE FUNCTION source is not yet tracked.
