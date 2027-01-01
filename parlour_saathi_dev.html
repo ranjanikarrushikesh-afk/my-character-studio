@@ -13664,9 +13664,8 @@
               this.renderSettingsSection();
               return;
             }
-            showSupaStatus(true, this.t("signedInAsCustomer"), "signedInAsCustomer");
-            this.toast(this.t("signedInAsCustomerToast"));
-            this.renderSettingsSection();
+            // Creating an Auth identity is not Customer account registration.
+            this.showCustomerRegistrationPrompt();
           } catch (err) {
             showSupaError(`${this.t("supaSyncErr")} ${err.message || err}`);
           } finally {
