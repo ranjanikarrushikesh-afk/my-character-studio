@@ -2,7 +2,7 @@
 -- Migration 08: revoke browser-role direct access to private application tables.
 -- DO NOT execute until migrations 06, 07, 09 and 10 pass and owner/customer browser regression plus negative cross-branch tests succeed.
 -- SECURITY DEFINER RPCs remain the only browser data path; service_role grants are untouched.
--- Requires Migration 18: registered Customer authorization is enforced inside the booking RPC.
+-- Requires Migrations 18 and 19: registered Customer authorization is enforced inside booking, history, cancellation and review RPCs.
 begin;
 set local search_path=pg_catalog,public,auth,storage,pg_temp;
 set local lock_timeout='5s';
