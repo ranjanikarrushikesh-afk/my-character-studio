@@ -50,11 +50,14 @@ select jsonb_build_object(
   'cron_job_catalog_available', to_regclass('cron.job') is not null,
   'existing_lifecycle_jobs', case
     when to_regclass('cron.job') is null then '[]'::jsonb
-    else (select coalesce(jsonb_agg(jsonb_build_object(
-      'jobid', j.jobid, 'schedule', j.schedule, 'command', left(j.command, 300),
-      'active', j.active
-    ) order by j.jobid), '[]'::jsonb) from cron.job j
-    where j.command ilike '%appointment%' or j.jobname ilike '%appointment%')
+    else (
+      select coalesce(jsonb_agg(to_jsonb(q) order by q.jobid), '[]'::jsonb)
+      from (
+        select j.jobid, j.schedule, left(j.command, 300) as command, j.active
+        from cron.job j
+        where j.command ilike '%appointment%' or j.jobname ilike '%appointment%'
+      ) q
+    )
   end,
   'lifecycle_functions', coalesce((
     select jsonb_agg(jsonb_build_object(
