@@ -52,7 +52,7 @@ security definer
 set search_path = pg_catalog, public, auth, pg_temp
 as $function$
 declare
-  v_user_id uuid := v_user_id;
+  v_user_id uuid := auth.uid();
 begin
   if v_user_id is null then
     raise exception 'Authentication required.' using errcode = '28000';
@@ -100,8 +100,6 @@ begin
   order by a.appointment_date desc, a.start_time desc, a.id
   limit greatest(1, least(coalesce(p_limit, 100), 200))
   offset greatest(coalesce(p_offset, 0), 0);
-$function$
-end;
 $function$;
 
 create or replace function public.cancel_customer_booking(p_appointment_id uuid)
@@ -160,6 +158,7 @@ begin
     'status', v_appointment.status,
     'cancelled', true
   );
+end;
 end;
 $function$;
 
