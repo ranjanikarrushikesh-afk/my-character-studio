@@ -47,6 +47,9 @@ declare
   v_dashboard_def text;
   v_customer_booking_def text;
   v_registered_customer_gate text;
+  v_customer_history_def text;
+  v_customer_cancel_def text;
+  v_customer_review_def text;
 begin
   select array_agg(t order by t) into v_missing
   from unnest(v_tables) t
@@ -103,7 +106,23 @@ begin
      or position('auto_generate_slots' in v_customer_booking_def)=0
      or position('default_duration' in v_customer_booking_def)=0
      or position('customer_accounts' in v_customer_booking_def)=0 then
-    raise exception 'Migration 08 preflight failed; run migration 10 to enforce configured booking slots inside the customer booking RPC.';
+    raise exception 'Migration 08 preflight failed; run migrations 10 and 18 to enforce configured slots and registered Customer booking authorization.';
+  end if;
+
+  -- Migration 19 must protect Customer history, cancellation and review submission too.
+  select pg_get_functiondef(to_regprocedure('public.get_my_customer_appointments(integer,integer)'))
+    into v_customer_history_def;
+  select pg_get_functiondef(to_regprocedure('public.cancel_customer_booking(uuid)'))
+    into v_customer_cancel_def;
+  select pg_get_functiondef(to_regprocedure('public.submit_customer_review(uuid,uuid,integer,text)'))
+    into v_customer_review_def;
+  if position('customer_accounts' in v_customer_history_def)=0
+     or position('Complete Customer account registration before viewing bookings.' in v_customer_history_def)=0
+     or position('customer_accounts' in v_customer_cancel_def)=0
+     or position('Complete Customer account registration before cancelling bookings.' in v_customer_cancel_def)=0
+     or position('customer_accounts' in v_customer_review_def)=0
+     or position('Complete Customer account registration before submitting a review.' in v_customer_review_def)=0 then
+    raise exception 'Migration 08 preflight failed; run Migration 19 to enforce registered Customer authorization for history, cancellation and reviews.';
   end if;
 end
 $preflight$;
@@ -112,6 +131,7 @@ revoke all on table
   public.appointment_services,
   public.appointments,
   public.business_hours,
+  public.customer_accounts,
   public.customers,
   public.organization_members,
   public.organizations,
