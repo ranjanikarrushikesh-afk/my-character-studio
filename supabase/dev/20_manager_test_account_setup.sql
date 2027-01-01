@@ -20,15 +20,17 @@ declare
   v_existing_role text;
   v_existing_active boolean;
 begin
-  select id into v_owner1
-  from auth.users
-  where lower(email) = lower('rranjikar45+parloursaathi-test@gmail.com')
-    and email_confirmed_at is not null;
+  -- Use the exact Auth user IDs previously verified in Dev.
+  -- Email aliases and email-confirmation metadata are not used for identity.
+  v_owner1 := '325337a6-5f66-4c6d-abdf-cea7a60b345c'::uuid;
+  v_manager := '0963c95d-30f1-4100-a68c-49a060756d78'::uuid;
 
-  select id into v_manager
-  from auth.users
-  where lower(email) = lower('rushir1911+parloursaathi-test2@gmail.com')
-    and email_confirmed_at is not null;
+  if not exists (select 1 from auth.users where id = v_owner1) then
+    raise exception 'Manager test setup stopped: verified Owner1 Auth user ID is not present in this Dev project.';
+  end if;
+  if not exists (select 1 from auth.users where id = v_manager) then
+    raise exception 'Manager test setup stopped: verified Owner2 Auth user ID is not present in this Dev project.';
+  end if;
 
   if v_owner1 is null or v_manager is null then
     raise exception 'Manager test setup stopped: expected confirmed Owner1 and Owner2 accounts were not both found.';
