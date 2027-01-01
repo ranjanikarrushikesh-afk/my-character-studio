@@ -70,10 +70,15 @@ set search_path = pg_catalog, public, pg_temp
 as $slot$
 begin
   if p_slot is null or length(btrim(p_slot)) > 24 then return null; end if;
-  -- Only pass recognized 24-hour or 12-hour labels to PostgreSQL's time parser.
-  if btrim(p_slot) !~* '^(([01]?[0-9]|2[0-3]):[0-5][0-9]|(0?[1-9]|1[0-2]):[0-5][0-9][[:space:]]*(AM|PM))
+  -- Validate the complete label before casting; malformed text must never reach the time parser.
+  if btrim(p_slot) !~* '^(([01]?[0-9]|2[0-3]):[0-5][0-9]|(0?[1-9]|1[0-2]):[0-5][0-9][[:space:]]*(AM|PM))$' then
+    return null;
+  end if;
+  return btrim(p_slot)::time without time zone;
+exception when others then
+  return null;
+end
 $slot$;
-
 revoke all on function public.try_parse_booking_slot(text) from public, anon, authenticated;
 
 do $slot_parser_test$
