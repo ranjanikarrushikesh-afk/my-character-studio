@@ -186,3 +186,17 @@ No source code or database behavior was changed in this audit section; documenta
 6. Only after Migration 09/10 and these tests pass, reconsider Migration 08's browser-table privilege revocation and run owner/customer regression against the restricted RPC-only data path.
 
 This section is a static source audit and documentation update only. It does not execute SQL, change Dev/Production data, modify frontend behavior, or authorize merging PR #1.
+
+
+## Live Dev authorization-helper verification (2027-01-01)
+
+- User ran `supabase/dev/13_read_only_authorization_helpers.sql` in Parlour-Saathi-Dev and returned the complete one-cell JSON result. It reports database `postgres`, all five expected helpers present (`missing_helpers=[]`), and `write_performed=false`.
+- All five functions are owned by `postgres`, use SQL language, are `STABLE SECURITY DEFINER`, and set the fixed search_path `pg_catalog, public, pg_temp`.
+- Execute ACLs are explicitly present for `postgres`, `authenticated`, and `service_role`; no PUBLIC or anon execute grant is present. Runtime privilege checks confirm `anon_execute=false` and `authenticated_execute=true` for each helper. (Service role execute is true.)
+- `has_organization_role(uuid,text[])` and `is_organization_member(uuid)` require a matching `organization_members` row for `auth.uid()` with `is_active=true`; the role helper also checks the supplied allowed-role array.
+- `has_parlour_role(uuid,text[])` and `is_parlour_member(uuid)` require a matching `parlour_members` row for `auth.uid()` with `is_active=true`; the role helper also checks the supplied allowed-role array.
+- `has_parlour_access(uuid)` finds the branch and allows either an active organization membership with role `org_owner` or `org_admin`, or any active direct membership in that branch.
+- These helper definitions do not themselves check `organizations.status` or `parlours.is_suspended` (or equivalent branch status). Therefore, each SECURITY DEFINER RPC relying on them must independently enforce the relevant organization/branch lifecycle status. This is consistent with the prior source finding that the current Migration 06 owner-dashboard RPC checks branch suspension but not active organization status; Migration 09 is still required and remains unexecuted.
+- The helper SQL definitions contain no dynamic SQL and use schema-qualified application tables. Their fixed search_path and ACL posture are positive findings; they do not by themselves prove all callers are correctly scoped.
+- This verifies live Dev helper definitions/metadata only. No membership rows or customer records were queried, no RPC authorization behavior was exercised, no SQL writes occurred, and Production was not accessed or changed.
+- Remaining runtime gates: inspect each caller's explicit organization/branch status predicates; test inactive organization/branch memberships and suspended organization/branch cases; test forged cross-tenant IDs and role-specific RPC access. Migration 09 and 10 remain unexecuted; Migration 08 remains blocked.
