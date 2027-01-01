@@ -213,3 +213,16 @@ This section is a static source audit and documentation update only. It does not
 - Role boundaries in source: branch manager may manage services and access owner dashboard; receptionist may upsert branch customers and save owner bookings, but is removed from the broad dashboard only by pending Migration 09. Settings, publish readiness and publishing are restricted to branch owner or organization owner/admin. Receptionist booking-write and customer-upsert permissions remain a product/security policy decision to confirm with negative and positive role tests; do not silently revoke them as part of Migration 09.
 - The reviewed public/customer/owner RPC definitions use fixed search_path and derive customer/owner identity from `auth.uid()` where required. The source review does not prove live grants for every function, runtime row-level isolation under forged IDs, concurrent role changes, or the state of functions not represented in these migration files.
 - No new broad lifecycle bypass was identified in the reviewed owner write RPCs beyond the already documented Migration 06 dashboard exception. Remaining gates are runtime tests for inactive memberships, suspended organization/branch, cross-tenant IDs, and each role's allowed operations. Migrations 09 and 10 remain unexecuted; Migration 08 remains blocked.
+
+## Migration 09/10 preflight and postcondition hardening (2027-01-01)
+
+The Dev-only SQL sources were updated on branch `parlour-saathi-dev-rpc-integration` after a full source review. No SQL was executed against Dev or Production.
+
+- Migration 09 now preflights the existing `get_owner_parlour_data(uuid)` RPC owner (`postgres`), JSONB return type, SECURITY DEFINER property, and fixed search_path before replacement. Its postcondition checks those properties again, verifies authenticated/service_role execution while denying anon and PUBLIC execution, and confirms the organization/branch lifecycle and role helper checks remain in the function definition.
+- Migration 10 now preflights the existing customer booking RPC owner (`postgres`), UUID return type, SECURITY DEFINER property, and fixed search_path. It also requires the existing appointment overlap exclusion constraint to be validated. Its postcondition rechecks owner/return type, SECURITY DEFINER/search_path, authenticated-only browser execution, no anon/PUBLIC execution, and private parser ACLs.
+- Existing slot parser self-tests remain in place. Migration 10 still relies on the existing exclusion constraint to reject concurrent overlapping appointment inserts; no constraint or table data is modified.
+- These are source-level safeguards only. They do not prove runtime authorization, customer booking behaviour, cross-branch isolation, or that the live Dev schema matches the preflight. Dev execution remains pending explicit next-step instructions and regression tests. Production remains untouched.
+
+Updated files:
+- `supabase/dev/09_restrict_receptionist_dashboard_data.sql`
+- `supabase/dev/10_customer_booking_slot_policy.sql`
