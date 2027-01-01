@@ -2,6 +2,7 @@
 -- Migration 08: revoke browser-role direct access to private application tables.
 -- DO NOT execute until migrations 06, 07, 09 and 10 pass and owner/customer browser regression plus negative cross-branch tests succeed.
 -- SECURITY DEFINER RPCs remain the only browser data path; service_role grants are untouched.
+-- Requires Migration 18: registered Customer authorization is enforced inside the booking RPC.
 begin;
 set local search_path=pg_catalog,public,auth,storage,pg_temp;
 set local lock_timeout='5s';
@@ -10,7 +11,7 @@ set local statement_timeout='60s';
 do $preflight$
 declare
   v_tables text[]:=array[
-    'appointment_services','appointments','business_hours','customers',
+    'appointment_services','appointments','business_hours','customer_accounts','customers',
     'organization_members','organizations','parlour_members','parlours',
     'profiles','reviews','services','whatsapp_connections'
   ];
@@ -43,6 +44,7 @@ declare
   v_missing_rpc text[];
   v_dashboard_def text;
   v_customer_booking_def text;
+  v_registered_customer_gate text;
 begin
   select array_agg(t order by t) into v_missing
   from unnest(v_tables) t
@@ -74,6 +76,14 @@ begin
     raise exception 'Migration 08 preflight failed; one or more browser RPCs/helpers is not SECURITY DEFINER with the approved fixed search_path.';
   end if;
 
+  -- Migration 18 must require registered Customer accounts at the booking RPC boundary.
+  select pg_get_functiondef(to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)'))
+    into v_registered_customer_gate;
+  if position('customer_accounts' in v_registered_customer_gate)=0
+     or position('Complete Customer account registration before booking.' in v_registered_customer_gate)=0 then
+    raise exception 'Migration 08 preflight failed; run Migration 18 to enforce registered Customer accounts inside the booking RPC.';
+  end if;
+
   -- Migration 09 must remove the broad receptionist dashboard payload before
   -- direct table grants are revoked. Until a field-limited receptionist RPC/UI
   -- exists, receptionists must not be able to call the full owner dashboard RPC.
@@ -89,7 +99,8 @@ begin
     into v_customer_booking_def;
   if position('try_parse_booking_slot' in v_customer_booking_def)=0
      or position('auto_generate_slots' in v_customer_booking_def)=0
-     or position('default_duration' in v_customer_booking_def)=0 then
+     or position('default_duration' in v_customer_booking_def)=0
+     or position('customer_accounts' in v_customer_booking_def)=0 then
     raise exception 'Migration 08 preflight failed; run migration 10 to enforce configured booking slots inside the customer booking RPC.';
   end if;
 end
@@ -142,7 +153,7 @@ $verify$;
 select jsonb_build_object(
   'migration','08_revoke_browser_table_access',
   'database',current_database(),
-  'tables',12,
+  'tables',13,
   'rls_enabled',true,
   'anon_direct_table_access',false,
   'authenticated_direct_table_access',false,
