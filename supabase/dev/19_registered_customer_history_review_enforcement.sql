@@ -100,65 +100,6 @@ begin
   order by a.appointment_date desc, a.start_time desc, a.id
   limit greatest(1, least(coalesce(p_limit, 100), 200))
   offset greatest(coalesce(p_offset, 0), 0);
-$function$;
-
-create or replace function public.cancel_customer_booking(p_appointment_id uuid)
-returns jsonb
-language plpgsql
-security definer
-set search_path = pg_catalog, public, auth, pg_temp
-as $function$
-declare
-  v_user_id uuid := v_user_id;
-  v_appointment public.appointments%rowtype;
-  v_now_local timestamp without time zone := now() at time zone 'Asia/Kolkata';
-begin
-  if v_user_id is null then
-    raise exception 'Authentication required.' using errcode = '28000';
-  end if;
-  if p_appointment_id is null then
-    raise exception 'Appointment is required.' using errcode = '22004';
-  end if;
-
-  select a.* into v_appointment
-  from public.appointments a
-  where a.id = p_appointment_id
-    and (
-      a.customer_user_id = v_user_id
-      or exists (
-        select 1 from public.customers c
-        where c.id = a.customer_id
-          and c.parlour_id = a.parlour_id
-          and c.user_id = v_user_id
-      )
-    )
-  for update;
-
-  if not found then
-    raise exception 'Appointment not found for this customer.' using errcode = '42501';
-  end if;
-
-  if v_appointment.status not in ('pending', 'confirmed') then
-    raise exception 'Only pending or confirmed appointments can be cancelled.' using errcode = '22023';
-  end if;
-
-  if v_appointment.appointment_date < v_now_local::date
-     or (v_appointment.appointment_date = v_now_local::date
-         and v_appointment.start_time <= v_now_local::time) then
-    raise exception 'Past or already-started appointments cannot be cancelled.' using errcode = '22023';
-  end if;
-
-  update public.appointments
-  set status = 'cancelled'
-  where id = v_appointment.id
-  returning * into v_appointment;
-
-  return jsonb_build_object(
-    'appointment_id', v_appointment.id,
-    'status', v_appointment.status,
-    'cancelled', true
-  );
-end;
 end;
 $function$;
 
