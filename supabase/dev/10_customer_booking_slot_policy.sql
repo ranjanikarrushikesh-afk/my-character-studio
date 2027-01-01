@@ -38,12 +38,25 @@ begin
     raise exception 'Preflight failed: active branch and organization authorization helpers are missing.';
   end if;
   if not exists (
+    select 1
+    from pg_proc p
+    join pg_roles r on r.oid=p.proowner
+    where p.oid=to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)')
+      and r.rolname='postgres'
+      and p.prosecdef is true
+      and p.prorettype='uuid'::regtype
+      and 'search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(p.proconfig,array[]::text[]))
+  ) then
+    raise exception 'Preflight failed: existing customer booking RPC owner, return type, SECURITY DEFINER or fixed search_path differs from the audited Dev function.';
+  end if;
+  if not exists (
     select 1 from pg_constraint
     where conrelid='public.appointments'::regclass
       and conname='appointments_no_overlapping_bookings'
       and contype='x'
+      and convalidated is true
   ) then
-    raise exception 'Preflight failed: expected appointment overlap exclusion constraint is missing.';
+    raise exception 'Preflight failed: expected validated appointment overlap exclusion constraint is missing.';
   end if;
 end
 $preflight$;
@@ -272,13 +285,23 @@ begin
      or not ('search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(v_cfg,array[]::text[]))) then
     raise exception 'Migration 10 verification failed: customer booking RPC must be SECURITY DEFINER with a fixed search_path.';
   end if;
+  if not exists (
+    select 1
+    from pg_proc p
+    join pg_roles r on r.oid=p.proowner
+    where p.oid=v_oid
+      and r.rolname='postgres'
+      and p.prorettype='uuid'::regtype
+  ) then
+    raise exception 'Migration 10 verification failed: customer booking RPC owner or return type is incorrect.';
+  end if;
   if has_function_privilege('anon',v_oid,'EXECUTE')
      or not has_function_privilege('authenticated',v_oid,'EXECUTE')
      or exists (
        select 1 from aclexplode(coalesce((select p.proacl from pg_proc p where p.oid=v_oid),acldefault('f',(select p.proowner from pg_proc p where p.oid=v_oid)))) ax
        where ax.grantee=0 and ax.privilege_type='EXECUTE'
      ) then
-    raise exception 'Migration 10 verification failed: customer booking RPC execute grants are not restricted to authenticated.';
+    raise exception 'Migration 10 verification failed: customer booking RPC execute grants are not restricted to authenticated/service owner, with no anon or PUBLIC access.';
   end if;
   if has_function_privilege('anon','public.try_parse_booking_slot(text)','EXECUTE')
      or has_function_privilege('authenticated','public.try_parse_booking_slot(text)','EXECUTE')
