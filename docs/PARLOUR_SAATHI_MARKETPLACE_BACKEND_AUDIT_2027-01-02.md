@@ -85,3 +85,14 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 - Existing service-first search uses the public search RPC with stale-response protection. Search results retain listed service prices/durations and location-based sorting/filtering when the customer shares GPS location.
 - Static validation: main inline JavaScript parses successfully after the review-summary change. Latest app source commit: `ac1a7002b5bbeb476bd24759619b6a43207af573`.
 - Not yet verified: actual Android rendering, review summary RPC responses against Dev, public review moderation visibility, end-to-end review submission, search result quality, booking slot UX under full/partial closures, and alternatives when a chosen parlour is full. No deployment, SQL execution, or Production changes were made.
+
+
+## Incremental implementation after the 2027-01-02 audit — customer and owner UX
+
+- Customer review summaries now load for all visible Explore/Search results, rather than only the first 12. Requests are processed with a maximum of four concurrent review lookups; failed lookups do not fabricate ratings and remain cached for the current runtime. Existing approved-review RPC and moderation model are unchanged.
+- Customer booking filter, Owner dashboard, and Owner booking filters now use the India business date rather than the device's local date.
+- Customer Profile refresh now checks the actual Promise.allSettled outcomes and existing refresh error state before showing a success toast; it no longer reports success unconditionally.
+- Owner Closures now includes quick busy-time blocks for 30 minutes, 1 hour, 2 hours, and a custom 5–720 minute duration. It creates a dated partial closure through the existing create_parlour_closure RPC with reason Busy; it does not create or modify a walk-in appointment. The complete requested duration must fit before 23:59 IST. Existing closure create/list/deactivate flow is preserved.
+- Static validation after these changes: the single main inline JavaScript block parses successfully with new Function(...). String-level checks confirmed the review loader, concurrency cap, India-date filters, refresh outcome handling, quick busy presets/custom duration, closure RPC paths, fresh busy-slot recheck before booking, and review submission path.
+- Still not verified: browser/Android rendering, live Dev RPC behavior for quick busy blocks, live closure overlap handling, and full end-to-end Customer/Owner workflows. No SQL was executed, no migration was added, and Production was not changed.
+- Latest app source commit: 937e779de49b80ef9cc73ff782f1712c1e05f122.
