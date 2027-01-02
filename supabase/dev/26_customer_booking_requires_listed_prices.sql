@@ -13,7 +13,7 @@ declare
   v_oid oid := to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)');
   v_def text;
   -- Match SQL tokens independent of pg_get_functiondef indentation/deparser formatting.
-  v_decl_pattern text := $decl$\bv_service_count[[:space:]]+integer[[:space:]]*;$decl$;
+  v_decl_pattern text := $decl$v_service_count[[:space:]]+integer[[:space:]]*;$decl$;
   v_decl_new text := E'v_service_count integer;\n  v_unpriced_service_count integer;';
   v_select_pattern text := $sel$select[[:space:]]+count\(\*\),[[:space:]]*coalesce\(sum\(s\.duration_minutes\),[[:space:]]*0\),[[:space:]]*coalesce\(sum\(s\.price\),[[:space:]]*0\)[[:space:]]+into[[:space:]]+v_service_count,[[:space:]]*v_duration,[[:space:]]*v_total$sel$;
   v_select_new text := 'select count(*), count(*) filter (where s.price is null), coalesce(sum(s.duration_minutes), 0), coalesce(sum(s.price), 0) into v_service_count, v_unpriced_service_count, v_duration, v_total';
