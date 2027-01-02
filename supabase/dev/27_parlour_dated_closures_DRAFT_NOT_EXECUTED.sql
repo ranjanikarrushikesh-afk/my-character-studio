@@ -56,6 +56,7 @@ create index parlour_closures_active_date_idx
   where is_active is true;
 
 alter table public.parlour_closures enable row level security;
+revoke all on table public.parlour_closures from public, anon, authenticated;
 -- Intentionally no browser table grants and no RLS policies.
 -- All access is through narrowly scoped SECURITY DEFINER RPCs below.
 
@@ -66,6 +67,7 @@ security definer
 set search_path = pg_catalog, public, auth, pg_temp
 as $function$
 begin
+  perform 1 from public.parlours p where p.id = new.parlour_id for update;
   if new.status in ('pending', 'confirmed') then
     if exists (
       select 1
@@ -129,7 +131,8 @@ begin
 
   select p.organization_id into v_org_id
   from public.parlours p
-  where p.id = p_parlour_id and p.status <> 'suspended';
+  where p.id = p_parlour_id and p.status <> 'suspended'
+  for update;
   if not found then raise exception 'Parlour is unavailable.'; end if;
 
   if not (
@@ -140,6 +143,17 @@ begin
     )
   ) then
     raise exception 'Only the parlour Owner or organization Owner/Admin can manage closures.' using errcode = '42501';
+  end if;
+
+  if exists (
+    select 1 from public.appointments a
+    where a.parlour_id = p_parlour_id
+      and a.appointment_date = p_closure_date
+      and a.status in ('pending', 'confirmed')
+      and ((p_start_time is null and p_end_time is null)
+        or (a.start_time < p_end_time and a.end_time > p_start_time))
+  ) then
+    raise exception 'This closure overlaps an existing pending or confirmed booking. Existing bookings have been preserved; resolve them before closing this time.' using errcode = '23P01';
   end if;
 
   insert into public.parlour_closures
@@ -323,7 +337,7 @@ commit;
 select jsonb_build_object(
   'database', current_database(),
   'migration', '27_parlour_dated_closures',
-  'draft_executed', true,
+  'migration_file_is_draft_only', true,
   'table_exists', to_regclass('public.parlour_closures') is not null,
   'rls_enabled', (select relrowsecurity from pg_class where oid='public.parlour_closures'::regclass),
   'existing_appointments_updated', false,
