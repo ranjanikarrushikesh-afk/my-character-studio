@@ -3025,6 +3025,8 @@
         actionLockedCancelledErr: "Cancelled appointments cannot be edited or rescheduled.",
         custLoadingSlots: "Checking available time slots...",
         custNoAvailableSlotErr: "Please select an available time slot.",
+        custBookingConflictMessage: "That time was just taken or blocked. Please choose another available time.",
+        custFindNearbyAlternative: "Find another nearby parlour",
         custNoBookableDateErr: "This parlour has no bookable slots available in the next 31 days.",
         custBookingPendingToast: "Booking request sent! Status: Pending confirmation.",
         locAreaLabel: "Area / Locality",
@@ -3480,6 +3482,8 @@
         actionLockedCancelledErr: "रद्द केलेल्या अपॉइंटमेंट्स संपादित किंवा रीशेड्यूल करता येत नाहीत.",
         custLoadingSlots: "उपलब्ध वेळ स्लॉट तपासत आहे...",
         custNoAvailableSlotErr: "कृपया उपलब्ध वेळ स्लॉट निवडा.",
+        custBookingConflictMessage: "ती वेळ नुकतीच बुक झाली किंवा बंद करण्यात आली आहे. कृपया दुसरी उपलब्ध वेळ निवडा.",
+        custFindNearbyAlternative: "जवळचे दुसरे पार्लर शोधा",
         custNoBookableDateErr: "या पार्लरमध्ये पुढील ३१ दिवसांत बुकिंगसाठी वेळ उपलब्ध नाही.",
         custBookingPendingToast: "बुकिंग विनंती पाठवली! स्थिती: प्रलंबित.",
         locAreaLabel: "परिसर / एरिया",
@@ -3935,6 +3939,8 @@
         actionLockedCancelledErr: "रद्द किए गए अपॉइंटमेंट एडिट या रीशेड्यूल नहीं किए जा सकते।",
         custLoadingSlots: "उपलब्ध समय स्लॉट जांचे जा रहे हैं...",
         custNoAvailableSlotErr: "कृपया उपलब्ध समय स्लॉट चुनें।",
+        custBookingConflictMessage: "यह समय अभी बुक हो गया है या ब्लॉक किया गया है। कृपया दूसरा उपलब्ध समय चुनें।",
+        custFindNearbyAlternative: "आसपास दूसरा पार्लर खोजें",
         custNoBookableDateErr: "इस पार्लर में अगले 31 दिनों में बुकिंग के लिए कोई समय उपलब्ध नहीं है।",
         custBookingPendingToast: "बुकिंग अनुरोध भेजा गया! स्थिति: लंबित।",
         locAreaLabel: "इलाका / एरिया",
@@ -11444,8 +11450,26 @@
             cbCancelBtn.disabled = false;
             cbSubmitBtn.textContent = this.t("custSubmitBookingBtn");
             const msg = err.message || String(err);
-            showError(msg);
-            this.toast(`${this.t("supaSyncErr")} ${msg}`);
+            const slotConflict = err?.code === "23P01" || /overlap|closure|closed|booking.*conflict|slot.*unavailable/i.test(msg);
+            showError(slotConflict ? this.t("custBookingConflictMessage") : msg);
+            if (slotConflict && cbAlert) {
+              const nearbyBtn = document.createElement("button");
+              nearbyBtn.type = "button";
+              nearbyBtn.className = "btn btn-outline btn-sm";
+              nearbyBtn.style.marginTop = "8px";
+              nearbyBtn.textContent = this.t("custFindNearbyAlternative");
+              nearbyBtn.addEventListener("click", () => {
+                const query = selectedServices.map(item => item.name).filter(Boolean).slice(0, 2).join(" ") || this.custSearchQuery;
+                this.closeModal();
+                this.custSearchQuery = query;
+                const searchInput = document.getElementById("custSearchInput");
+                if (searchInput) searchInput.value = query;
+                this.switchNav("cust-search");
+                this.runCustomerSearch(query);
+              });
+              cbAlert.appendChild(nearbyBtn);
+            }
+            this.toast(slotConflict ? this.t("custBookingConflictMessage") : `${this.t("supaSyncErr")} ${msg}`);
           }
         });
       },
