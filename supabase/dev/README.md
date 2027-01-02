@@ -31,6 +31,7 @@
 - `21_optional_booking_cancellation_reason.sql` — executed successfully in `Parlour-Saathi-Dev` on 2027-01-02 (user-confirmed). Adds nullable `appointments.cancellation_reason` (max 500 chars), preserves registered-customer ownership and future-booking eligibility checks, and adds a branch-scoped owner/manager/receptionist cancellation RPC. The reason is optional; supported values are localized UI labels, with optional free text for “Other”.
 
 - `22_owner_manager_workspace_data_separation.sql` — prepared, **NOT executed**. Must be applied only after Migration 09 has been executed in Dev. Restricts `get_owner_parlour_data(uuid)` to branch owners and organization owners/admins, and adds a separate `get_manager_parlour_data(uuid)` RPC with operational-only data and no customer notes/auth identifiers. Does not modify existing rows or memberships. Do not execute in Production.
+- `09_22_owner_manager_workspace_bundle.sql` — one-paste bundle containing only Migration 09 followed by Migration 22, each in its own transaction with postcondition checks. Use this bundle once in `Parlour-Saathi-Dev` instead of running the two individual files separately. Do not run the bundle after manually running either migration unless intentionally reapplying both in that order.
 
 
 - `06_owner_operations_rpc.sql` is superseded and intentionally a no-op. Do not execute the old monolithic bundle. Use only `06a_owner_profile_settings_dashboard.sql`, `06b_owner_services_customers.sql`, and `06c_owner_publishing_permissions.sql`.
