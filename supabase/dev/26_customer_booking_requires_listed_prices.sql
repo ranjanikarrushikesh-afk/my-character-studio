@@ -129,7 +129,7 @@ select jsonb_build_object(
   'anon_execute', has_function_privilege('anon','public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)','EXECUTE'),
   'public_execute', exists (
     select 1 from aclexplode(coalesce((select proacl from pg_proc where oid=to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)')),
-      acldefault('f',(select proowner from pg_proc where oid=to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)')))) ax
+      acldefault('f',(select proowner from pg_proc where oid=to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)'))))) ax
     where ax.grantee=0 and ax.privilege_type='EXECUTE'
   ),
   'table_rows_changed', false,
