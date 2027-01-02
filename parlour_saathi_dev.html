@@ -10131,7 +10131,7 @@
           this.custSearchResults = [];
           this.custSearchLoaded = true;
           const rawMsg = String(err?.message || err || "");
-          const rpcUnavailable = /search_public_parlour_services|PGRST202|function.*not found|schema cache/i.test(rawMsg);
+          const rpcUnavailable = /PGRST202|could not find the function|function .* does not exist|schema cache/i.test(rawMsg);
           const msg = err?.code === "TIMEOUT"
             ? this.t("custSearchTimeoutErr")
             : (rpcUnavailable ? this.t("custSearchUnavailable") : rawMsg);
