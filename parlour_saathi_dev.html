@@ -10440,7 +10440,7 @@
          DASHBOARD
          -------------------------------------------------------- */
       renderDashboard() {
-        const today = Utils.todayISO();
+        const today = this.getIndiaNowParts().date;
         const dashAppts = this.isCustomerMode() ? this.customerAppointments : this.state.appointments;
         const todayAppts = dashAppts.filter(a => a.date === today && a.status !== "cancelled");
         const upcomingCount = dashAppts.filter(a => a.date >= today && (a.status === "confirmed" || a.status === "enquiry" || a.status === "pending")).length;
@@ -10626,7 +10626,7 @@
           });
         });
 
-        const today = Utils.todayISO();
+        const today = this.getIndiaNowParts().date;
         const q = this.bookingSearch.trim().toLowerCase();
 
         const bookingSource = this.isCustomerMode() ? this.customerAppointments : this.state.appointments;
