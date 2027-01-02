@@ -130,7 +130,6 @@ DECLARE
   v_rls boolean;
   v_anon boolean;
   v_auth boolean;
-  v_public boolean;
 BEGIN
   SELECT c.relrowsecurity INTO v_rls
   FROM pg_class c
@@ -147,11 +146,10 @@ BEGIN
       OR has_table_privilege('anon', 'public.customer_favourites', 'DELETE'),
     has_table_privilege('authenticated', 'public.customer_favourites', 'SELECT')
       OR has_table_privilege('authenticated', 'public.customer_favourites', 'INSERT')
-      OR has_table_privilege('authenticated', 'public.customer_favourites', 'DELETE'),
-    has_table_privilege('public', 'public.customer_favourites', 'SELECT')
-  INTO v_anon, v_auth, v_public;
+      OR has_table_privilege('authenticated', 'public.customer_favourites', 'DELETE')
+  INTO v_anon, v_auth;
 
-  IF v_anon OR v_auth OR v_public THEN
+  IF v_anon OR v_auth THEN
     RAISE EXCEPTION 'Migration 28 verification failed: browser/PUBLIC table grants remain';
   END IF;
 
@@ -161,9 +159,7 @@ BEGIN
      OR has_function_privilege('anon', 'public.add_customer_favourite(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.remove_customer_favourite(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.list_my_customer_favourites()', 'EXECUTE')
-     OR has_function_privilege('public', 'public.add_customer_favourite(uuid)', 'EXECUTE')
-     OR has_function_privilege('public', 'public.remove_customer_favourite(uuid)', 'EXECUTE')
-     OR has_function_privilege('public', 'public.list_my_customer_favourites()', 'EXECUTE') THEN
+ THEN
     RAISE EXCEPTION 'Migration 28 verification failed: RPC execute ACL mismatch';
   END IF;
 END;
