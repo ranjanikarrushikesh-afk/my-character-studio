@@ -112,11 +112,30 @@ comment on function public.search_public_parlour_services(text, integer, integer
   is 'Public service-first discovery across published parlours. Returns allowlisted parlour profile and active service fields only; no booking or customer data.';
 
 do $verify$
-declare v_oid oid := to_regprocedure('public.search_public_parlour_services(text,integer,integer)');
+declare
+  v_oid oid := to_regprocedure('public.search_public_parlour_services(text,integer,integer)');
+  v_def text;
 begin
   if v_oid is null then raise exception 'Verification failed: service discovery RPC is missing.'; end if;
-  if not (select p.prosecdef and p.provolatile='s' and 'search_path=pg_catalog, public, pg_temp'=any(coalesce(p.proconfig,array[]::text[])) from pg_proc p where p.oid=v_oid) then
-    raise exception 'Verification failed: service discovery RPC must be STABLE SECURITY DEFINER with a fixed search_path.';
+  select pg_get_functiondef(v_oid) into v_def;
+  if not exists (
+    select 1 from pg_proc p
+    join pg_roles r on r.oid=p.proowner
+    where p.oid=v_oid
+      and r.rolname='postgres'
+      and p.prosecdef is true
+      and p.provolatile='s'
+      and p.proretset is true
+      and p.prorettype='record'::regtype
+      and 'search_path=pg_catalog, public, pg_temp'=any(coalesce(p.proconfig,array[]::text[]))
+  ) then
+    raise exception 'Verification failed: service discovery RPC owner, return shape, STABLE/SECURITY DEFINER or fixed search_path is incorrect.';
+  end if;
+  if position('p.status = ''published''' in v_def)=0
+     or position('s.is_active is true' in v_def)=0
+     or position('o.status = ''active''' in v_def)=0
+     or position('s.name ilike' in lower(v_def))=0 then
+    raise exception 'Verification failed: public lifecycle and active service filters are missing.';
   end if;
   if has_function_privilege('anon',v_oid,'EXECUTE') is not true
      or has_function_privilege('authenticated',v_oid,'EXECUTE') is not true
