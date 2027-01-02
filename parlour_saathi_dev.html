@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>Parlour Saathi — Your Parlour's Smart Partner!</title>
-  <meta name="theme-color" content="#C96F89" />
+  <meta name="theme-color" content="#2F5D50" />
   <link rel="manifest" href="./parlour_saathi_manifest_v15.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Parlour Saathi" />
@@ -12,27 +12,29 @@
   <style>
     /* ============================================================
        PARLOUR SAATHI — DESIGN TOKENS & BASE STYLES
-       Palette: Blush Pink (#C96F89), Cream (#FFFAF6),
-                Soft Warm White (#FCF7F4), Dark Brown (#382B30)
+       Palette: Blush Pink (#2F5D50), Cream (#FFFFFF),
+                Soft Warm White (#FCF7F4), Dark Brown (#231F1E)
        ============================================================ */
     :root {
-      --primary: #C96F89;
-      --primary-dark: #A9546E;
-      --primary-soft: #F7E8ED;
-      --primary-border: #EBCAD4;
-      --cream: #FFFAF6;
-      --bg: #FAF5F2;
+      --primary: #2F5D50;
+      --accent: #C86B4B;
+      --accent-soft: #F6E2DA;
+      --primary-dark: #24483E;
+      --primary-soft: #E7F0EB;
+      --primary-border: #D6E2DB;
+      --cream: #FFFFFF;
+      --bg: #FBF7F2;
       --surface: #FFFFFF;
-      --text: #382B30;
-      --text-muted: #76646A;
-      --text-light: #9B8A90;
-      --border: #EFE3DF;
-      --success: #2F7D57;
-      --success-bg: #E7F5EE;
-      --warning: #B46917;
-      --warning-bg: #FDF2E3;
-      --danger: #B84252;
-      --danger-bg: #FBEAEC;
+      --text: #231F1E;
+      --text-muted: #6E6560;
+      --text-light: #8A817B;
+      --border: #E5DDD4;
+      --success: #2A7B56;
+      --success-bg: #E7F2EC;
+      --warning: #C98223;
+      --warning-bg: #F9ECDC;
+      --danger: #B83B3B;
+      --danger-bg: #FBE9E9;
       --info: #46669E;
       --info-bg: #ECF1FA;
       --wa-green: #1E8E4E;
@@ -56,11 +58,11 @@
     html, body {
       margin: 0;
       padding: 0;
-      background: #F2EAE6;
+      background: #FBF7F2;
       color: var(--text);
       font-family: var(--font);
       font-size: 15px;
-      line-height: 1.45;
+      line-height: 1.5;
       overflow-x: hidden;
       min-height: 100%;
     }
@@ -115,8 +117,8 @@
       top: 0;
       z-index: 30;
       background: rgba(255, 250, 246, 0.96);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
       display: flex;
@@ -136,14 +138,14 @@
       width: 40px;
       height: 40px;
       border-radius: 13px;
-      background: linear-gradient(135deg, #C96F89, #DE97AB);
+      background: linear-gradient(135deg, #2F5D50, #DE97AB);
       display: flex;
       align-items: center;
       justify-content: center;
       color: #fff;
       flex-shrink: 0;
       overflow: hidden;
-      box-shadow: 0 4px 12px rgba(201, 111, 137, 0.28);
+      box-shadow: 0 4px 12px rgba(47, 93, 80, 0.28);
     }
 
     .brand-logo img {
@@ -242,12 +244,12 @@
 
     /* Hero Greeting Banner */
     .hero-card {
-      background: linear-gradient(135deg, #C96F89 0%, #B85B77 100%);
+      background: linear-gradient(135deg, #2F5D50 0%, #B85B77 100%);
       color: #FFFFFF;
       border-radius: var(--radius-lg);
       padding: 14px 16px 13px;
       margin-bottom: 12px;
-      box-shadow: 0 10px 26px rgba(201, 111, 137, 0.26);
+      box-shadow: 0 10px 26px rgba(47, 93, 80, 0.26);
       position: relative;
       overflow: hidden;
     }
@@ -553,7 +555,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      min-height: 44px;
+      min-height: 48px;
       padding: 10px 16px;
       border-radius: var(--radius-sm);
       font-size: 14px;
@@ -566,7 +568,7 @@
     .btn-primary {
       background: var(--primary);
       color: #FFFFFF;
-      box-shadow: 0 4px 12px rgba(201, 111, 137, 0.25);
+      box-shadow: 0 4px 12px rgba(47, 93, 80, 0.25);
     }
     .btn-primary:hover { background: var(--primary-dark); }
 
@@ -700,7 +702,7 @@
 
     .input, .select, .textarea {
       width: 100%;
-      min-height: 44px;
+      min-height: 48px;
       padding: 10px 12px;
       background: var(--cream);
       border: 1px solid var(--border);
@@ -713,7 +715,7 @@
     .input:focus, .select:focus, .textarea:focus {
       border-color: var(--primary);
       background: var(--surface);
-      box-shadow: 0 0 0 3px rgba(201, 111, 137, 0.14);
+      box-shadow: 0 0 0 3px rgba(47, 93, 80, 0.14);
     }
 
     .textarea {
@@ -957,7 +959,7 @@
       width: 58px;
       height: 58px;
       border-radius: 16px;
-      background: linear-gradient(135deg, #C96F89, #DE97AB);
+      background: linear-gradient(135deg, #2F5D50, #DE97AB);
       color: #fff;
       display: flex;
       align-items: center;
@@ -1048,7 +1050,7 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      box-shadow: 0 8px 22px rgba(201, 111, 137, 0.42);
+      box-shadow: 0 8px 22px rgba(47, 93, 80, 0.42);
       z-index: 35;
       transition: transform 0.15s ease, background 0.15s ease;
     }
@@ -1145,8 +1147,8 @@
       top: 72px;
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
-      background: #382B30;
-      color: #FFFAF6;
+      background: #231F1E;
+      color: #FFFFFF;
       padding: 10px 16px;
       border-radius: var(--radius-full);
       font-size: 13px;
@@ -1411,7 +1413,7 @@
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
-      background: linear-gradient(135deg, #FFFAF6 0%, #F7E8ED 100%);
+      background: linear-gradient(135deg, #FFFFFF 0%, #E7F0EB 100%);
       border-color: var(--primary-border);
     }
     .setup-banner {
@@ -1648,7 +1650,7 @@
       padding: 16px;
       border: 1px solid var(--border);
       border-radius: var(--radius-lg);
-      background: linear-gradient(145deg, #FFFFFF 0%, #FFFAF6 100%);
+      background: linear-gradient(145deg, #FFFFFF 0%, #FFFFFF 100%);
       box-shadow: var(--shadow-sm);
     }
 
@@ -1718,12 +1720,12 @@
       height: 62px;
       border-radius: 20px;
       margin: 0 auto 12px;
-      background: linear-gradient(135deg, #C96F89, #DE97AB);
+      background: linear-gradient(135deg, #2F5D50, #DE97AB);
       color: #FFFFFF;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 10px 24px rgba(201, 111, 137, 0.3);
+      box-shadow: 0 10px 24px rgba(47, 93, 80, 0.3);
     }
 
     .auth-brand-title {
@@ -1826,7 +1828,7 @@
       box-sizing: border-box;
       overflow: hidden;
       overflow-wrap: anywhere;
-      background: linear-gradient(135deg, #FFFAF6 0%, #F7E8ED 100%);
+      background: linear-gradient(135deg, #FFFFFF 0%, #E7F0EB 100%);
       border: 1.5px solid var(--primary-border);
       border-radius: var(--radius-lg);
       padding: 16px;
@@ -1918,7 +1920,7 @@
       width: 44px;
       height: 44px;
       border-radius: 14px;
-      background: linear-gradient(135deg, #C96F89, #DE97AB);
+      background: linear-gradient(135deg, #2F5D50, #DE97AB);
       color: #FFFFFF;
       display: flex;
       align-items: center;
@@ -1945,12 +1947,12 @@
     }
 
     .cust-hero-card {
-      background: linear-gradient(135deg, #C96F89 0%, #B85B77 100%);
+      background: linear-gradient(135deg, #2F5D50 0%, #B85B77 100%);
       color: #FFFFFF;
       border-radius: var(--radius-lg);
       padding: 18px;
       margin-bottom: 16px;
-      box-shadow: 0 10px 26px rgba(201, 111, 137, 0.24);
+      box-shadow: 0 10px 26px rgba(47, 93, 80, 0.24);
     }
 
     .cust-hero-title {
@@ -2398,7 +2400,7 @@
     }
     .cust-search-form .btn {
       flex-shrink: 0;
-      min-height: 44px;
+      min-height: 48px;
     }
   
     .branch-switcher{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;max-width:48vw;min-width:132px;padding:9px 11px;border:1px solid #E8C8D4;border-radius:12px;background:#FFF9FC;color:#74334F;font:600 12px system-ui,sans-serif;line-height:1.25;cursor:pointer}
