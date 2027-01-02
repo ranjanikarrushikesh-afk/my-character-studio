@@ -1,5 +1,5 @@
 -- Migration 21: Optional cancellation reasons for customer and parlour-side cancellation.
--- Apply after migrations 17, 18 and 19 in the Dev project. This migration is additive.
+-- Apply after Migration 17 in the Dev project. Compatible with later Migrations 18 and 19; keep the two-argument RPC intact.
 alter table public.appointments
   add column if not exists cancellation_reason text;
 
