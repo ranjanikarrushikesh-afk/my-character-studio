@@ -11054,6 +11054,14 @@
             if (svc && !selectedServices.some(x => x.id === svc.id)) selectedServices.push({ id: svc.id, supabaseId: svc.supabaseId || svc.id, name: svc.name, price: Number(svc.price), duration: Number(svc.duration) || 30 });
           });
         }
+        const unavailableRebookCount = Math.max(0, (rebookDraft?.serviceIds?.length || 0) - selectedServices.length);
+        const unavailableRebookNote = unavailableRebookCount > 0
+          ? (this.state.language === "mr"
+            ? "काही जुन्या सेवा आता उपलब्ध नाहीत किंवा त्यांची किंमत जाहीर नाही. कृपया सध्याच्या यादीतून सेवा निवडा."
+            : this.state.language === "hi"
+              ? "कुछ पुरानी सेवाएं अब उपलब्ध नहीं हैं या उनकी कीमत प्रकाशित नहीं है। कृपया मौजूदा सूची से सेवाएं चुनें।"
+              : "Some previously booked services are no longer available or priced. Please choose from the current list.")
+          : "";
         let isLoadingBusy = false;
         let busyLoadError = "";
         let busyLoadSeq = 0;
@@ -11063,6 +11071,7 @@
             <div class="fw-700" style="font-size:15.5px;">${Utils.esc(parlour.name || "Parlour")}</div>
             ${parlour.address ? `<div class="small muted mt-1">${Utils.esc(parlour.address)}</div>` : ""}
           </div>
+          ${unavailableRebookNote ? `<div class="small muted" style="padding:8px 10px;border-radius:10px;background:var(--surface-2);">${Utils.esc(unavailableRebookNote)}</div>` : ""}
           <div class="alert-box alert-danger" id="cbAlert" style="display:none;"></div>
           <div class="cust-booking-status-note mb-2">
             <span>${Utils.esc(this.t("custBookingStatusLabel"))}</span>
