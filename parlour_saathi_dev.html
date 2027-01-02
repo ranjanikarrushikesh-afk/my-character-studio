@@ -13754,9 +13754,9 @@
         if (!root) return;
         const lang = this.state.language || "en";
         const copy = {
-          en: { title:"Days off & blocked times", sub:"Stop new bookings when your parlour is closed.", date:"Date", full:"Full day", partial:"Specific time", from:"From", to:"To", reason:"Reason (optional)", save:"Block this time", list:"Existing closures", empty:"No closures added yet.", loading:"Loading…", remove:"Remove", inactive:"Inactive", done:"Closure saved.", removed:"Closure removed." },
-          mr: { title:"बंद दिवस आणि वेळ", sub:"पार्लर बंद असताना नवीन बुकिंग थांबवा.", date:"तारीख", full:"पूर्ण दिवस", partial:"ठराविक वेळ", from:"पासून", to:"पर्यंत", reason:"कारण (ऐच्छिक)", save:"ही वेळ बंद करा", list:"सध्याचे बंद वेळापत्रक", empty:"अजून कोणतीही बंद वेळ नाही.", loading:"लोड होत आहे…", remove:"काढा", inactive:"बंद", done:"बंद वेळ जतन झाली.", removed:"बंद वेळ काढली." },
-          hi: { title:"बंद दिन और समय", sub:"पार्लर बंद होने पर नई बुकिंग रोकें।", date:"तारीख", full:"पूरा दिन", partial:"विशेष समय", from:"से", to:"तक", reason:"कारण (वैकल्पिक)", save:"यह समय बंद करें", list:"मौजूदा बंद समय", empty:"अभी कोई बंद समय नहीं है।", loading:"लोड हो रहा है…", remove:"हटाएं", inactive:"बंद", done:"बंद समय सेव हुआ।", removed:"बंद समय हटाया गया।" }
+          en: { title:"Days off & blocked times", sub:"Stop new bookings when your parlour is closed.", date:"Date", full:"Full day", partial:"Specific time", from:"From", to:"To", reason:"Reason (optional)", save:"Block this time", list:"Existing closures", empty:"No closures added yet.", loading:"Loading…", remove:"Remove", inactive:"Inactive", done:"Closure saved.", removed:"Closure removed.", quick:"Quick busy block", quickSub:"Temporarily stop online bookings from now.", busy30:"30 min", busy60:"1 hour", busy120:"2 hours", custom:"Custom minutes", blockCustom:"Block duration", invalidDuration:"Enter a duration between 5 and 720 minutes.", late:"This block can only run until 11:59 PM today." },
+          mr: { title:"बंद दिवस आणि वेळ", sub:"पार्लर बंद असताना नवीन बुकिंग थांबवा.", date:"तारीख", full:"पूर्ण दिवस", partial:"ठराविक वेळ", from:"पासून", to:"पर्यंत", reason:"कारण (ऐच्छिक)", save:"ही वेळ बंद करा", list:"सध्याचे बंद वेळापत्रक", empty:"अजून कोणतीही बंद वेळ नाही.", loading:"लोड होत आहे…", remove:"काढा", inactive:"बंद", done:"बंद वेळ जतन झाली.", removed:"बंद वेळ काढली.", quick:"त्वरित व्यस्त वेळ", quickSub:"आत्तापासून काही वेळासाठी ऑनलाइन बुकिंग थांबवा.", busy30:"३० मिनिटे", busy60:"१ तास", busy120:"२ तास", custom:"कस्टम मिनिटे", blockCustom:"वेळ ब्लॉक करा", invalidDuration:"५ ते ७२० मिनिटांमधील वेळ टाका.", late:"हा ब्लॉक आज रात्री ११:५९ पर्यंतच ठेवता येईल." },
+          hi: { title:"बंद दिन और समय", sub:"पार्लर बंद होने पर नई बुकिंग रोकें।", date:"तारीख", full:"पूरा दिन", partial:"विशेष समय", from:"से", to:"तक", reason:"कारण (वैकल्पिक)", save:"यह समय बंद करें", list:"मौजूदा बंद समय", empty:"अभी कोई बंद समय नहीं है।", loading:"लोड हो रहा है…", remove:"हटाएं", inactive:"बंद", done:"बंद समय सेव हुआ।", removed:"बंद समय हटाया गया।", quick:"तुरंत व्यस्त समय", quickSub:"अभी से कुछ समय के लिए ऑनलाइन बुकिंग रोकें।", busy30:"३० मिनट", busy60:"१ घंटा", busy120:"२ घंटे", custom:"कस्टम मिनट", blockCustom:"समय ब्लॉक करें", invalidDuration:"५ से ७२० मिनट के बीच समय दर्ज करें।", late:"यह ब्लॉक आज रात ११:५९ तक ही रखा जा सकता है।" }
         }[lang] || {};
         const parlourId = SupabaseService.activeParlourId;
         if (!SupabaseService.client || !SupabaseService.session || !parlourId || SupabaseService.userRole !== "owner" || !["owner", "org_owner", "org_admin"].includes(String(SupabaseService.activeMemberRole || "").toLowerCase())) {
@@ -13776,6 +13776,18 @@
             <div class="form-group"><label class="form-label" for="closureReason">${Utils.esc(copy.reason)}</label><input class="input" id="closureReason" maxlength="160" /></div>
             <button class="btn btn-primary" type="submit">${Utils.esc(copy.save)}</button>
           </form>
+          <div class="card" style="margin-top:14px;display:grid;gap:10px;">
+            <div><strong>${Utils.esc(copy.quick)}</strong><div class="text-muted small">${Utils.esc(copy.quickSub)}</div></div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+              <button type="button" class="btn btn-outline btn-sm" data-quick-closure="30">${Utils.esc(copy.busy30)}</button>
+              <button type="button" class="btn btn-outline btn-sm" data-quick-closure="60">${Utils.esc(copy.busy60)}</button>
+              <button type="button" class="btn btn-outline btn-sm" data-quick-closure="120">${Utils.esc(copy.busy120)}</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;">
+              <div class="form-group" style="margin:0;"><label class="form-label" for="closureCustomMinutes">${Utils.esc(copy.custom)}</label><input class="input" id="closureCustomMinutes" type="number" min="5" max="720" step="5" inputmode="numeric" placeholder="e.g. 45" /></div>
+              <button type="button" class="btn btn-primary btn-sm" data-quick-closure="custom">${Utils.esc(copy.blockCustom)}</button>
+            </div>
+          </div>
           <div class="section-head" style="margin-top:20px;"><h3 class="section-title">${Utils.esc(copy.list)}</h3></div>
           <div id="closureList"><div class="card">${Utils.esc(copy.loading)}</div></div>`;
         const form = document.getElementById("closureForm");
@@ -13785,6 +13797,31 @@
           modeFields.style.display = partial ? "grid" : "none";
           document.getElementById("closureFrom").required = partial;
           document.getElementById("closureTo").required = partial;
+        }));
+        root.querySelectorAll("[data-quick-closure]").forEach(btn => btn.addEventListener("click", async () => {
+          const raw = btn.dataset.quickClosure === "custom"
+            ? document.getElementById("closureCustomMinutes")?.value
+            : btn.dataset.quickClosure;
+          const duration = Number(raw);
+          if (!Number.isInteger(duration) || duration < 5 || duration > 720) { this.toast(copy.invalidDuration); return; }
+          const now = this.getNowIST();
+          const endMinutes = Math.min(1439, now.minutes + duration);
+          if (endMinutes <= now.minutes) { this.toast(copy.late); return; }
+          const toTime = value => `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
+          btn.disabled = true;
+          try {
+            const { error } = await SupabaseService.client.rpc("create_parlour_closure", {
+              p_parlour_id: parlourId, p_closure_date: now.dateISO,
+              p_start_time: toTime(now.minutes), p_end_time: toTime(endMinutes),
+              p_reason: "Busy"
+            });
+            if (error) throw error;
+            this.toast(copy.done);
+            await this.renderOwnerClosures();
+          } catch (err) {
+            this.toast(err?.message || String(err));
+            btn.disabled = false;
+          }
         }));
         form.addEventListener("submit", async e => {
           e.preventDefault();
