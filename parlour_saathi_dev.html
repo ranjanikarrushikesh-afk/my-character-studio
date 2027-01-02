@@ -959,7 +959,7 @@
       width: 58px;
       height: 58px;
       border-radius: 16px;
-      background: linear-gradient(135deg, #2F5D50, #DE97AB);
+      background: linear-gradient(135deg, #2F5D50, #7FA293);
       color: #fff;
       display: flex;
       align-items: center;
@@ -1720,7 +1720,7 @@
       height: 62px;
       border-radius: 20px;
       margin: 0 auto 12px;
-      background: linear-gradient(135deg, #2F5D50, #DE97AB);
+      background: linear-gradient(135deg, #2F5D50, #7FA293);
       color: #FFFFFF;
       display: flex;
       align-items: center;
@@ -1920,7 +1920,7 @@
       width: 44px;
       height: 44px;
       border-radius: 14px;
-      background: linear-gradient(135deg, #2F5D50, #DE97AB);
+      background: linear-gradient(135deg, #2F5D50, #7FA293);
       color: #FFFFFF;
       display: flex;
       align-items: center;
@@ -1947,7 +1947,7 @@
     }
 
     .cust-hero-card {
-      background: linear-gradient(135deg, #2F5D50 0%, #B85B77 100%);
+      background: linear-gradient(135deg, #2F5D50 0%, #24483E 100%);
       color: #FFFFFF;
       border-radius: var(--radius-lg);
       padding: 18px;
@@ -2417,6 +2417,13 @@
     .branch-picker-meta small{font-size:11px;text-transform:capitalize}
     .branch-picker-meta strong{font-size:17px;color:#2F5D50}
     .branch-picker-close{width:100%;margin-top:14px;min-height:44px;border:0;border-radius:12px;background:#E7F0EB;color:#24483E;font-weight:700;cursor:pointer}
+
+    /* Parlour Saathi current release: Owner + Customer only. Keep legacy
+       Manager records/RPCs intact, but never expose a Manager workspace in UI. */
+    .manager-only,
+    .app-shell.role-manager .manager-only,
+    .app-shell.role-manager #ownerBottomNav,
+    .app-shell.role-manager #parlourSubTabs { display: none !important; }
 </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.min.js" defer></script>
 </head>
