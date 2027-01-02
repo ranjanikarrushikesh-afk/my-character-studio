@@ -121,7 +121,7 @@ select jsonb_build_object(
 from public.parlour_members pm
 join auth.users u on u.id = pm.user_id
 join public.parlours p on p.id = pm.parlour_id
-where lower(u.email) = lower('rushir1911+parloursaathi-test2@gmail.com')
+where pm.user_id = '0963c95d-30f1-4100-a68c-49a060756d78'::uuid
   and pm.role = 'manager'
   and pm.is_active is true
   and exists (
