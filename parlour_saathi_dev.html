@@ -8822,8 +8822,9 @@
             if (registrationMessage) {
               registrationMessage.textContent = this.t("noCustomerAccountRegistered");
               const managerUnavailable = Boolean(caps.hasManager && !caps.hasOwner);
-              registrationMessage.textContent = managerUnavailable
-                ? ({ en: "This account has Manager access, which is not available in the current Parlour Saathi version. You can continue as a Customer if your Customer account is registered, or sign out.", mr: "या खात्यावर Manager प्रवेश आहे; पण सध्या Parlour Saathi मध्ये तो उपलब्ध नाही. Customer खाते नोंदणीकृत असल्यास Customer म्हणून पुढे जा किंवा Sign Out करा.", hi: "इस खाते में Manager access है, जो Parlour Saathi के वर्तमान संस्करण में उपलब्ध नहीं है। Customer खाता पंजीकृत है तो Customer के रूप में आगे बढ़ें, या Sign Out करें।" }[this.state?.language || "en"]);
+              if (managerUnavailable) {
+                registrationMessage.textContent = ({ en: "This account has Manager access, which is not available in the current Parlour Saathi version. You can continue as a Customer if your Customer account is registered, or sign out.", mr: "या खात्यावर Manager प्रवेश आहे; पण सध्या Parlour Saathi मध्ये तो उपलब्ध नाही. Customer खाते नोंदणीकृत असल्यास Customer म्हणून पुढे जा किंवा Sign Out करा.", hi: "इस खाते में Manager access है, जो Parlour Saathi के वर्तमान संस्करण में उपलब्ध नहीं है। Customer खाता पंजीकृत है तो Customer के रूप में आगे बढ़ें, या Sign Out करें।" }[this.state?.language || "en"]);
+              }
               registrationMessage.style.display = (managerUnavailable || (!caps.hasParlourAccess && !caps.hasCustomer)) ? "block" : "none";
             }
             if (soBtn) soBtn.textContent = this.t("supaSignOutBtn");
