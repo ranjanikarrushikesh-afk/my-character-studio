@@ -63,3 +63,12 @@
 - Code review identified that the Manager RPC removed `customer_user_id` but still returned `appointments.notes`. This is a privacy issue. Corrective script `24_manager_private_notes_redaction.sql` is prepared but **NOT YET EXECUTED**; do not merge until it is applied and its verification passes in Dev.
 - Owner Team & Access UI supports Manager invitations, roster visibility, access deactivation/reactivation and pending-invite revocation. Receptionist/Staff workspaces remain a separate pending implementation stage. Production remains untouched.
 - Follow-up auth correction (2027-01-02): Owner capability is now derived only from Owner/Organization Owner/Admin memberships; Manager capability is separate. Manager-only accounts receive a Manager sign-in path and do not receive an Owner switch. The cross-workspace branch switcher is hidden while in Manager workspace. A user with genuinely separate Owner and Manager memberships may still choose their Owner workspace at sign-in; that does not grant Owner permissions on the Manager branch. Source change is committed on the same isolated branch; Preview validation and runtime checks are pending.
+
+
+## Public service-first discovery (2027-01-02)
+
+- `25_public_service_discovery.sql` — prepared on isolated branch `parlour-saathi-service-discovery`; **NOT YET EXECUTED**.
+- Adds `search_public_parlour_services(text, integer, integer)`, a stable, fixed-search-path SECURITY DEFINER read RPC.
+- Returns only published/active parlour public profile fields and active service name/description/price/duration. It does not return appointments, customers, memberships, notes, WhatsApp settings or identifiers.
+- Grants execution to anon/authenticated only; removes PUBLIC execute and changes no table grants, RLS policies, Storage objects or existing rows.
+- The migration has not been run in Dev or Production. Do not run it in Production. Before Dev execution, review the complete SQL and confirm the schema preflight matches the current Dev schema. The frontend must not rely on this RPC until Dev verification succeeds.
