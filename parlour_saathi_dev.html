@@ -3025,6 +3025,7 @@
         actionLockedCancelledErr: "Cancelled appointments cannot be edited or rescheduled.",
         custLoadingSlots: "Checking available time slots...",
         custNoAvailableSlotErr: "Please select an available time slot.",
+        custNoPricedServices: "This parlour has no active services with a published price available for online booking. Please contact the parlour.",
         custBookingConflictMessage: "That time was just taken or blocked. Please choose another available time.",
         custFindNearbyAlternative: "Find another nearby parlour",
         custNoBookableDateErr: "This parlour has no bookable slots available in the next 31 days.",
@@ -3482,6 +3483,7 @@
         actionLockedCancelledErr: "रद्द केलेल्या अपॉइंटमेंट्स संपादित किंवा रीशेड्यूल करता येत नाहीत.",
         custLoadingSlots: "उपलब्ध वेळ स्लॉट तपासत आहे...",
         custNoAvailableSlotErr: "कृपया उपलब्ध वेळ स्लॉट निवडा.",
+        custNoPricedServices: "या पार्लरमध्ये ऑनलाइन बुकिंगसाठी किंमत जाहीर केलेली सक्रिय सेवा उपलब्ध नाही. कृपया पार्लरशी संपर्क साधा.",
         custBookingConflictMessage: "ती वेळ नुकतीच बुक झाली किंवा बंद करण्यात आली आहे. कृपया दुसरी उपलब्ध वेळ निवडा.",
         custFindNearbyAlternative: "जवळचे दुसरे पार्लर शोधा",
         custNoBookableDateErr: "या पार्लरमध्ये पुढील ३१ दिवसांत बुकिंगसाठी वेळ उपलब्ध नाही.",
@@ -3939,6 +3941,7 @@
         actionLockedCancelledErr: "रद्द किए गए अपॉइंटमेंट एडिट या रीशेड्यूल नहीं किए जा सकते।",
         custLoadingSlots: "उपलब्ध समय स्लॉट जांचे जा रहे हैं...",
         custNoAvailableSlotErr: "कृपया उपलब्ध समय स्लॉट चुनें।",
+        custNoPricedServices: "इस पार्लर में ऑनलाइन बुकिंग के लिए प्रकाशित कीमत वाली सक्रिय सेवा उपलब्ध नहीं है। कृपया पार्लर से संपर्क करें।"
         custBookingConflictMessage: "यह समय अभी बुक हो गया है या ब्लॉक किया गया है। कृपया दूसरा उपलब्ध समय चुनें।",
         custFindNearbyAlternative: "आसपास दूसरा पार्लर खोजें",
         custNoBookableDateErr: "इस पार्लर में अगले 31 दिनों में बुकिंग के लिए कोई समय उपलब्ध नहीं है।",
@@ -10922,7 +10925,7 @@
         }
         const parlour = this.customerCatalog.parlour || {};
         const catalogServices = Array.isArray(this.customerCatalog.services)
-          ? this.customerCatalog.services.filter(s => s && s.active !== false)
+          ? this.customerCatalog.services.filter(s => s && s.active !== false && s.price !== null && s.price !== undefined && Number.isFinite(Number(s.price)) && Number(s.price) >= 0)
           : [];
         const minDateISO = this.getCustomerMinBookingDateISO();
         const todayISO = minDateISO || this.getIndiaNowParts().date;
@@ -11055,7 +11058,8 @@
           });
 
           if (!catalogServices.length) {
-            cbServiceList.innerHTML = `<div class="small muted" style="padding:8px;">${Utils.esc(this.t("noSvcCategory"))}</div>`;
+            cbServiceList.innerHTML = `<div class="small muted" style="padding:8px;">${Utils.esc(this.t("custNoPricedServices"))}</div>`;
+            cbSubmitBtn.disabled = true;
             return;
           }
           cbServiceList.innerHTML = catalogServices.map(s => {
@@ -11131,6 +11135,13 @@
         const renderSlots = () => {
           const dateVal = cbDate.value || todayISO;
           const dur = getSelectedDuration();
+          if (!catalogServices.length) {
+            cbTime.value = "";
+            cbTimeRangePreview.textContent = "";
+            cbSubmitBtn.disabled = true;
+            cbSlotsWrap.innerHTML = `<div class="small muted">${Utils.esc(this.t("custNoPricedServices"))}</div>`;
+            return;
+          }
           const earliestBookableDate = this.getCustomerMinBookingDateISO(dur);
           if (!earliestBookableDate) {
             cbTime.value = "";
