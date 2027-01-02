@@ -89,3 +89,11 @@ The branch now tracks the recovered SQL source files, but this does not prove a 
 - The draft creates a parlour-scoped closure table with RLS enabled and no browser table grants/policies; adds Owner/organization Owner/Admin RPCs to create, list and deactivate closures; exposes closure intervals through the existing public busy-slot RPC; and uses an appointment trigger as the final booking guard.
 - Existing pending/confirmed appointments are not modified. Creating a closure that overlaps an existing pending/confirmed appointment is rejected. Appointment writes and closure creation serialize on the parent parlour row to reduce race conditions.
 - The draft is **not approved for execution yet**. Review its SQL against the read-only preflight output and validate the exact role-helper semantics, project identity, default privileges, and trigger interactions first. Do not run it in Production or run any migration bundle.
+
+
+## Migration 28 — customer favourites (DRAFT, NOT EXECUTED)
+
+- `28_customer_favourites_DRAFT_NOT_EXECUTED.sql` is an additive Dev-only draft. It creates `customer_favourites(user_id, parlour_id, created_at)` with a composite primary key and cascading foreign keys to `auth.users` and `parlours`.
+- RLS is enabled; browser roles receive no direct table privileges and there are no table policies. Authenticated-only SECURITY DEFINER RPCs add, remove and list the signed-in customer's favourites. Add/list only expose parlours that are published and belong to an active organization (or have no organization).
+- Duplicate saves are idempotent; remove is scoped to `auth.uid()`; guest/anonymous use is denied. No existing rows or booking data are changed.
+- This draft has not been executed. Before execution, review the SQL against the current Dev role/default-privilege setup and test the migration's postconditions. Do not run against Production.
