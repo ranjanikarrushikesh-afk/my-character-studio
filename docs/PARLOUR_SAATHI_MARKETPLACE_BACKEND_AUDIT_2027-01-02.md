@@ -99,3 +99,5 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 - Latest app source commit: 05574988c35b1ed54cb920bc7e30d1e1a3d37dfb.
 
 - Customer online booking now offers only active services with a genuinely populated, valid listed price. Unpriced services may remain visible in the parlour catalogue as information, but are not selectable for online booking; if no priced services exist, the booking submit action is disabled with a clear localized explanation.
+
+- Customer marketplace now has a guest-browse entry from the auth screen when the Dev Supabase client is configured. Guests can explore/search published parlours, see catalog prices and approved reviews, and switch language; bookings and booking history remain behind customer sign-in. The guest flow does not fabricate a session or bypass booking authorization.
