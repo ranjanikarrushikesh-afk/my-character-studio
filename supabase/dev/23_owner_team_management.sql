@@ -74,7 +74,8 @@ create index if not exists parlour_member_invites_email_status_idx
 alter table public.parlour_member_invites enable row level security;
 revoke all on table public.parlour_member_invites from public,anon,authenticated;
 -- Membership reads remain authenticated SELECT-only under the existing RLS policies.
-revoke insert,update,delete,truncate,references,trigger on table public.parlour_members from anon,authenticated;
+revoke all on table public.parlour_members from anon;
+revoke insert,update,delete,truncate,references,trigger on table public.parlour_members from authenticated;
 grant select on table public.parlour_members to authenticated;
 
 create or replace function public.set_parlour_member_invite_updated_at()
