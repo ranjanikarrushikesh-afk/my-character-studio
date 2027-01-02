@@ -85,3 +85,13 @@
 - Migration 24 is on hold and is not part of the current product path.
 - PR #6 (`parlour-saathi-service-discovery`) remains Draft and unmerged. Customer Search now calls `search_public_parlour_services`; runtime, negative privacy and full booking regression tests plus Preview deployment are still pending. Do not merge or deploy yet.
 - Next work: validate service-first discovery against Dev data, audit customer card -> parlour detail -> date/time -> server-validated booking, and test Owner booking/calendar flows. Preserve existing Auth users, organizations, parlours, bookings and test data; never reset or recreate data.
+
+
+## Final product scope and latest verified state (2027-01-02)
+
+- Final product scope: **Owner App + Customer Marketplace + official WhatsApp automation**. No Manager/Staff workspace in the product roadmap. Existing legacy Manager memberships, tables, RPCs and records are preserved; do not recreate, invite, test or expand Manager functionality.
+- Migrations 17, 18, 19 and 25 have been executed and verified in `Parlour-Saathi-Dev` from the user's final SQL verification outputs. Production remains untouched.
+- Migration 24 is on hold and is not part of the current product path.
+- PR #6 (`parlour-saathi-service-discovery`) remains Draft and unmerged. Customer Search calls `search_public_parlour_services`; a follow-up UI fix preserves null/unlisted service prices as “Price not listed” in the detail and booking flows instead of converting them to ₹0. Runtime, negative privacy and full booking regression tests plus Preview deployment are still pending. Do not merge or deploy yet.
+- Latest Customer UI fix commit: `c399871a47cfdfbd30ab7e1912cec455fc6f4425`.
+- Next work: validate service-first discovery against Dev data, audit customer card -> parlour detail -> date/time -> server-validated booking, and test Owner booking/calendar flows. Preserve existing Auth users, organizations, parlours, bookings and test data; never reset or recreate data.
