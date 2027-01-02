@@ -13805,8 +13805,8 @@
           const duration = Number(raw);
           if (!Number.isInteger(duration) || duration < 5 || duration > 720) { this.toast(copy.invalidDuration); return; }
           const now = this.getNowIST();
-          const endMinutes = Math.min(1439, now.minutes + duration);
-          if (endMinutes <= now.minutes) { this.toast(copy.late); return; }
+          const endMinutes = now.minutes + duration;
+          if (endMinutes > 1439) { this.toast(copy.late); return; }
           const toTime = value => `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`;
           btn.disabled = true;
           try {
