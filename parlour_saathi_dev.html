@@ -2425,6 +2425,53 @@
     .app-shell.role-manager .manager-only,
     .app-shell.role-manager #ownerBottomNav,
     .app-shell.role-manager #parlourSubTabs { display: none !important; }
+
+    /* Auth screen refinement: clearer selection, calmer hierarchy, accessible controls */
+    .auth-welcome-intro { padding:13px 15px; margin-bottom:10px; }
+    .auth-intro-title { font-size:15px; margin-bottom:4px; }
+    .auth-intro-subtitle { margin-bottom:9px; }
+    .auth-audience-grid { gap:8px; }
+    .auth-audience-card {
+      appearance:none; width:100%; text-align:left; cursor:pointer;
+      min-height:0; padding:10px; color:inherit; font:inherit;
+      display:flex; flex-direction:column; align-items:flex-start;
+      background:#F1F5F1; border:1px solid #D6E2D9;
+      transition:background .15s ease,border-color .15s ease,box-shadow .15s ease;
+    }
+    .auth-audience-card:active { transform:translateY(1px); }
+    .auth-audience-card.selected {
+      background:#E3EEE7; border:1.5px solid #2F5D50;
+      box-shadow:0 0 0 2px rgba(47,93,80,.10);
+    }
+    .auth-audience-kicker { color:#6E6560; font-size:9px; letter-spacing:.08em; font-weight:800; margin-bottom:4px; }
+    .auth-audience-action { color:#2F5D50; font-size:10.5px; font-weight:750; margin-top:7px; }
+    .auth-card { padding:16px; margin-bottom:10px; }
+    .auth-welcome-sub { margin-bottom:11px; }
+    .auth-card .segmented { background:#EEF2EE; border-color:#D8E1DA; padding:4px; gap:4px; }
+    .auth-card .seg-btn { min-height:42px; border:1px solid transparent; color:#655F5A; font-weight:650; }
+    .auth-card .seg-btn.active {
+      background:#DCEAE1; color:#214D40; border-color:#8DAF9A;
+      box-shadow:0 1px 3px rgba(31,65,52,.12); font-weight:800;
+    }
+    .auth-password-wrap { position:relative; }
+    .auth-password-wrap .input { padding-right:50px; }
+    .auth-password-toggle {
+      position:absolute; right:5px; top:50%; transform:translateY(-50%);
+      width:40px; height:40px; border:0; border-radius:10px;
+      background:transparent; color:#526B5E; font-size:18px; cursor:pointer;
+    }
+    .auth-password-toggle:focus-visible { outline:2px solid #2F5D50; outline-offset:1px; }
+    #authForgotPasswordBtn { font-size:12px; opacity:.78; min-height:36px; }
+    .auth-debug-details { margin:8px 2px 0; text-align:center; color:#756C66; font-size:11px; }
+    .auth-debug-details summary { cursor:pointer; padding:7px; list-style:none; }
+    .auth-debug-details summary::-webkit-details-marker { display:none; }
+    .auth-debug-details[open] { padding:8px; background:#F3F0EB; border:1px solid #E5DDD4; border-radius:12px; }
+    @media (max-width:380px) {
+      .auth-audience-card { padding:9px; }
+      .auth-audience-desc { font-size:10.8px; }
+      .auth-audience-action { font-size:10px; }
+    }
+
 </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.min.js" defer></script>
 </head>
@@ -2480,14 +2527,18 @@
             <h2 class="auth-intro-title" id="authIntroTitle">One simple place for parlour management and bookings</h2>
             <p class="auth-intro-subtitle" id="authIntroSubtitle">Run your parlour smoothly—or discover a parlour and book your next visit.</p>
             <div class="auth-audience-grid">
-              <article class="auth-audience-card">
+              <button type="button" class="auth-audience-card" data-auth-role="owner" aria-label="Choose Owner account">
+                <span class="auth-audience-kicker">BUSINESS</span>
                 <h3 class="auth-audience-title" id="authOwnerPathTitle">For Parlour Owners</h3>
                 <p class="auth-audience-desc" id="authOwnerPathDesc">Manage appointments, services, customers and daily work in one place.</p>
-              </article>
-              <article class="auth-audience-card">
+                <span class="auth-audience-action">Continue as Owner →</span>
+              </button>
+              <button type="button" class="auth-audience-card" data-auth-role="customer" aria-label="Choose Customer account">
+                <span class="auth-audience-kicker">DISCOVER & BOOK</span>
                 <h3 class="auth-audience-title" id="authCustomerPathTitle">For Customers</h3>
                 <p class="auth-audience-desc" id="authCustomerPathDesc">Discover beauty parlours, explore services and book appointments.</p>
-              </article>
+                <span class="auth-audience-action">Continue as Customer →</span>
+              </button>
             </div>
           </section>
 
@@ -2531,7 +2582,7 @@
 
             <div class="form-group">
               <label class="form-label" for="authPasswordInput" id="authPasswordLabel">Password</label>
-              <input type="password" class="input" id="authPasswordInput" autocomplete="new-password" placeholder="••••••••" />
+              <div class="auth-password-wrap"><input type="password" class="input" id="authPasswordInput" autocomplete="new-password" placeholder="••••••••" /><button type="button" class="auth-password-toggle" id="authPasswordToggle" aria-label="Show password" aria-pressed="false"><span aria-hidden="true">◉</span></button></div>
               <div class="form-error" id="authPasswordErr"></div>
             </div>
 
@@ -2570,7 +2621,7 @@
             <button type="button" class="btn btn-secondary btn-full" id="authSupaConnectBtn">Connect &amp; Save</button>
           </div>
 
-          <button type="button" class="btn btn-outline btn-sm btn-full mt-2" id="authDiagExportBtn">Export Auth Diagnostics</button>
+          <details class="auth-debug-details"><summary>Advanced diagnostics</summary><button type="button" class="btn btn-outline btn-sm btn-full mt-2" id="authDiagExportBtn">Export Auth Diagnostics</button></details>
         </div>
       </section>
 
@@ -8829,6 +8880,10 @@
         const custBtn = document.getElementById("authRoleCustomerBtn");
         if (ownerBtn) ownerBtn.classList.toggle("active", role === "owner");
         if (custBtn) custBtn.classList.toggle("active", role === "customer");
+        document.querySelectorAll(".auth-audience-card[data-auth-role]").forEach(card => {
+          card.classList.toggle("selected", card.dataset.authRole === role);
+          card.setAttribute("aria-pressed", card.dataset.authRole === role ? "true" : "false");
+        });
 
         const signInTab = document.getElementById("authTabSignInBtn");
         const signUpTab = document.getElementById("authTabSignUpBtn");
@@ -8993,6 +9048,19 @@
             this.renderAuthScreen();
           });
         });
+
+        const passwordToggle = document.getElementById("authPasswordToggle");
+        if (passwordToggle) {
+          passwordToggle.addEventListener("click", () => {
+            const passwordInput = document.getElementById("authPasswordInput");
+            if (!passwordInput) return;
+            const reveal = passwordInput.type === "password";
+            passwordInput.type = reveal ? "text" : "password";
+            passwordToggle.setAttribute("aria-pressed", reveal ? "true" : "false");
+            passwordToggle.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+            passwordToggle.innerHTML = reveal ? '<span aria-hidden="true">◎</span>' : '<span aria-hidden="true">◉</span>';
+          });
+        }
 
         document.querySelectorAll("[data-auth-mode]").forEach(btn => {
           btn.addEventListener("click", () => {
