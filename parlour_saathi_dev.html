@@ -3036,6 +3036,7 @@
         custSearchPlaceholder: "Search a service (e.g. Facial, Waxing, Hair Spa)...",
         custSearchHint: "Search active services across published parlours. Results show matching services and listed prices; availability is checked after you select a parlour and date.",
         custSearchPriceNotListed: "Price not listed",
+        custSearchUnavailable: "Service search is not available yet. Please try again shortly.",
         custSearchBtn: "Search",
         custSearchClearBtn: "Clear",
         custSearchingLabel: "Searching published parlours…",
@@ -3489,6 +3490,7 @@
         custSearchPlaceholder: "सेवा शोधा (उदा. फेशियल, वॅक्सिंग, हेअर स्पा)...",
         custSearchHint: "प्रकाशित पार्लर्समधील उपलब्ध सेवा शोधा. जुळणाऱ्या सेवा आणि नमूद केलेल्या किंमती दिसतील; पार्लर व तारीख निवडल्यानंतरच उपलब्ध वेळ तपासली जाईल.",
         custSearchPriceNotListed: "किंमत नमूद नाही",
+        custSearchUnavailable: "सेवा शोध सध्या उपलब्ध नाही. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.",
         custSearchBtn: "शोधा",
         custSearchClearBtn: "काढा",
         custSearchingLabel: "प्रकाशित पार्लर्स शोधत आहे…",
@@ -3942,6 +3944,7 @@
         custSearchPlaceholder: "सेवा खोजें (जैसे फेशियल, वैक्सिंग, हेयर स्पा)...",
         custSearchHint: "प्रकाशित पार्लर में सक्रिय सेवाएं खोजें। मिलती-जुलती सेवाएं और दी गई कीमतें दिखेंगी; उपलब्ध समय पार्लर और तारीख चुनने के बाद ही जांचा जाएगा।",
         custSearchPriceNotListed: "कीमत नहीं दी गई",
+        custSearchUnavailable: "सेवा खोज अभी उपलब्ध नहीं है। कृपया थोड़ी देर बाद फिर कोशिश करें.",
         custSearchBtn: "खोजें",
         custSearchClearBtn: "हटाएं",
         custSearchingLabel: "प्रकाशित पार्लर खोजे जा रहे हैं…",
@@ -10127,9 +10130,11 @@
           if (reqSeq !== this._custSearchSeq) return;
           this.custSearchResults = [];
           this.custSearchLoaded = true;
+          const rawMsg = String(err?.message || err || "");
+          const rpcUnavailable = /search_public_parlour_services|PGRST202|function.*not found|schema cache/i.test(rawMsg);
           const msg = err?.code === "TIMEOUT"
             ? this.t("custSearchTimeoutErr")
-            : (err?.message || String(err));
+            : (rpcUnavailable ? this.t("custSearchUnavailable") : rawMsg);
           this.custSearchError = msg;
           this.toast(`${this.t("supaSyncErr")} ${msg}`);
         } finally {
