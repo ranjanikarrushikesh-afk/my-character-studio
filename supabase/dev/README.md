@@ -25,14 +25,15 @@
 
 ## Important migration notes
 
-- `18_registered_customer_booking_enforcement.sql` — prepared, **NOT executed**. Replaces the customer booking RPC so it requires a row in `customer_accounts` for `auth.uid()` and derives the booking name/phone from that registered account (not caller-supplied RPC arguments). It preserves the existing RPC signature and authenticated-only grant model; it does not change table rows, RLS policies, table grants, Storage, or existing bookings. Apply only to `Parlour-Saathi-Dev`, after confirming Migration 17 is present. Customer1 is registered; Customer2 remains unregistered and should be denied at the database boundary.
+- `17_customer_account_registry.sql` — executed and verified in Dev on 2027-01-02. Customer1 is registered; Customer2 remains unregistered. RLS is enabled, direct authenticated/anon SELECT is unavailable, and registry RPCs are SECURITY DEFINER with fixed search_path and authenticated-only execution.
+- `18_registered_customer_booking_enforcement.sql` — executed and verified in Dev on 2027-01-02. Registered Customer gate and existing slot policy are enforced; booking RPC has fixed search_path and authenticated-only execution. Private slot helper has no anon/authenticated execute. Existing appointment rows, table grants, policies and Storage were unchanged.
 
-- `19_registered_customer_history_review_enforcement.sql` — prepared, **NOT executed**. Depends on Migration 17 and protects Customer booking history, cancellation and review submission by requiring a registered `customer_accounts` row for `auth.uid()`. It preserves appointment ownership, cancellation eligibility, completed-appointment review eligibility and pending moderation. No existing rows, table grants, RLS policies or Storage objects are changed.
+- `19_registered_customer_history_review_enforcement.sql` — executed and verified in Dev on 2027-01-02. Registered Customer gate, history ownership, cancellation rules, review ownership and moderation are preserved. Existing rows, table grants, table policies and Storage were unchanged.
 - `21_optional_booking_cancellation_reason.sql` — executed successfully in `Parlour-Saathi-Dev` on 2027-01-02 (user-confirmed). Adds nullable `appointments.cancellation_reason` (max 500 chars), preserves registered-customer ownership and future-booking eligibility checks, and adds a branch-scoped owner/manager/receptionist cancellation RPC. The reason is optional; supported values are localized UI labels, with optional free text for “Other”.
 
 - `22_owner_manager_workspace_data_separation.sql` — executed in Parlour-Saathi-Dev on 2027-01-02 as part of `09_22_owner_manager_workspace.sql` (user-confirmed SQL Editor success). It restricts `get_owner_parlour_data(uuid)` to branch owners and organization owners/admins and adds a separate operational `get_manager_parlour_data(uuid)` RPC. Do not execute in Production.
 - `23A_team_invite_table_trigger.sql` and `23B_team_management_rpcs.sql` — executed in Parlour-Saathi-Dev on 2027-01-02 (user-confirmed SQL Editor success). They add the Owner-only roster/invitation/deactivate/reactivate/revoke RPCs and pending-invite acceptance trigger. Existing Owners cannot be assigned/demoted/deactivated through ordinary team management. Invitees without an account are attached when they sign up using the exact invited email. The MVP creates a pending invite and copyable sign-up message; it does not send email automatically.
-- `24_manager_private_notes_redaction.sql` — corrective security patch prepared after code review. **NOT YET EXECUTED.** It removes the appointment `notes` field, in addition to `customer_user_id`, from the Manager RPC response and verifies the function ACL/security settings. Apply only in Parlour-Saathi-Dev; never in Production.
+- `24_manager_private_notes_redaction.sql` — legacy Manager-only privacy patch. **HOLD — DO NOT EXECUTE** as part of the current Owner + Customer product path. Manager/Staff workspace is excluded from the final product scope. Preserve existing legacy memberships and database records; do not expand Manager functionality.
 - `09_22_owner_manager_workspace_bundle.sql` — legacy one-paste bundle for a fresh ordered application of 09+22. Do not run against the current Dev database because those migrations have already been applied.
 - `23_owner_team_management.sql` and `09_22_23_owner_manager_team_bundle.sql` — legacy/retired combined scripts. Do not run. The current Dev application used the split 23A then 23B files; the oversized combined bundle is an instruction-only stub.
 
@@ -67,7 +68,7 @@
 
 ## Public service-first discovery (2027-01-02)
 
-- `25_public_service_discovery.sql` — prepared on isolated branch `parlour-saathi-service-discovery`; **NOT YET EXECUTED**.
+- `25_public_service_discovery.sql` — executed and verified in Dev on 2027-01-02. `search_public_parlour_services(text,integer,integer)` exists as a SECURITY DEFINER RPC; anon and authenticated execute are enabled, PUBLIC execute is disabled. No table rows, table grants, RLS or Storage changed.
 - Adds `search_public_parlour_services(text, integer, integer)`, a stable, fixed-search-path SECURITY DEFINER read RPC.
 - Returns only published/active parlour public profile fields and active service name/description/price/duration. It does not return appointments, customers, memberships, notes, WhatsApp settings or identifiers.
 - Grants execution to anon/authenticated only; removes PUBLIC execute and changes no table grants, RLS policies, Storage objects or existing rows.
@@ -75,3 +76,12 @@
 - Customer search labels and the service-first hint are localized in English, Marathi and Hindi. A missing service price is displayed as “Price not listed” (localized), not incorrectly shown as ₹0.
 - If the new RPC has not yet reached the database schema cache, Customer Search shows a localized temporary-unavailable message instead of exposing a raw PostgREST error. Other RPC failures remain visible for diagnosis.
 - Migration 25 preflight checks the organization lifecycle columns and the numeric/integer service types and numeric/double-precision coordinate types used by its RPC return contract; post-create verification checks the postgres owner, set-returning shape, stable SECURITY DEFINER configuration, fixed search_path, public lifecycle filters and explicit execute ACLs.
+
+
+## Final product scope and latest verified state (2027-01-02)
+
+- Final product scope: **Owner App + Customer Marketplace + official WhatsApp automation**. No Manager/Staff workspace in the product roadmap. Existing legacy Manager memberships, tables, RPCs and records are preserved; do not recreate, invite, test or expand Manager functionality.
+- Migrations 17, 18, 19 and 25 have been executed and verified in `Parlour-Saathi-Dev` from the user's final SQL verification outputs. Production remains untouched.
+- Migration 24 is on hold and is not part of the current product path.
+- PR #6 (`parlour-saathi-service-discovery`) remains Draft and unmerged. Customer Search now calls `search_public_parlour_services`; runtime, negative privacy and full booking regression tests plus Preview deployment are still pending. Do not merge or deploy yet.
+- Next work: validate service-first discovery against Dev data, audit customer card -> parlour detail -> date/time -> server-validated booking, and test Owner booking/calendar flows. Preserve existing Auth users, organizations, parlours, bookings and test data; never reset or recreate data.
