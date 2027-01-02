@@ -202,6 +202,23 @@ A structured public business search surfaced multiple businesses across Wakad, P
 
 Ratings and review counts are platform snapshots, not independently audited quality measures; they can change. The search sample skews toward visible and reviewed businesses, so it likely under-represents the smallest lane-level parlours that may be our intended segment. Do not scrape or republish personal reviewer details. A separate local field-research sample should distinguish chain/franchise, established independent salon, and small owner-operated parlour before choosing a pilot cluster.
 
+
+### Existing Parlour Saathi code: verified baseline for the next build step
+
+A read-only inspection of the current `parlour-saathi-owner-customer-focus` source branch confirms:
+
+- Customer Explore currently loads only published parlour directory entries.
+- The current public directory RPC `list_public_parlours_v2` searches parlour name, area, city and address, and returns only public location/profile fields.
+- The selected parlour's active service catalogue and opening hours are loaded separately through `get_public_parlour_catalog`.
+- Busy appointment intervals are loaded separately for one selected parlour/date through `get_public_busy_slots`.
+- The existing customer search therefore does **not** yet search across all parlours by service, price and requested date/time.
+- The existing booking RPC is intended to re-check service availability, business hours and overlapping bookings server-side. Its exact current installed definition and database migration state still need Dev verification before network-wide slot matching is safe.
+- The UI currently contains a useful “if preferred parlour is full, search another nearby parlour” hint, but the search itself is still text-based; a hint is not a cross-parlour matching engine.
+
+**Next engineering slice (not yet implemented):** build a service-first search against published parlours using a narrowly scoped server-side read RPC that returns only public parlour/service fields and does not expose customer records or appointment IDs. The initial version should rank/filter by service, locality/distance and published price. Date/time availability must be labelled as “request/needs confirmation” until a safe server-side slot check is verified; do not present a guessed free slot as guaranteed. Cross-parlour instant booking is a later step after atomic booking and security verification.
+
+This keeps the first new feature useful while avoiding a fake “live availability” promise.
+
 ### What this changes in the strategy
 
 1. **Do not compete on low price alone.** Competitors already publish entry prices around ₹449–₹799/month, with annual billing and feature/usage limits.
