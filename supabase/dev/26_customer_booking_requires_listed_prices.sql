@@ -12,13 +12,12 @@ do $preflight$
 declare
   v_oid oid := to_regprocedure('public.create_customer_booking(uuid,uuid[],date,time without time zone,text,text,text)');
   v_def text;
-  v_decl_old text := '  v_service_count integer;';
-  v_decl_new text := '  v_service_count integer;
-  v_unpriced_service_count integer;';
-  v_select_old text := '  select count(*), coalesce(sum(s.duration_minutes), 0), coalesce(sum(s.price), 0)
-    into v_service_count, v_duration, v_total';
-  v_select_new text := '  select count(*), count(*) filter (where s.price is null), coalesce(sum(s.duration_minutes), 0), coalesce(sum(s.price), 0)
-    into v_service_count, v_unpriced_service_count, v_duration, v_total';
+  -- Match SQL tokens independent of pg_get_functiondef indentation/deparser formatting.
+  v_decl_pattern text := $decl$\bv_service_count[[:space:]]+integer[[:space:]]*;$decl$;
+  v_decl_new text := E'v_service_count integer;\n  v_unpriced_service_count integer;';
+  v_select_pattern text := $sel$select[[:space:]]+count\(\*\),[[:space:]]*coalesce\(sum\(s\.duration_minutes\),[[:space:]]*0\),[[:space:]]*coalesce\(sum\(s\.price\),[[:space:]]*0\)[[:space:]]+into[[:space:]]+v_service_count,[[:space:]]*v_duration,[[:space:]]*v_total$sel$;
+  v_select_new text := 'select count(*), count(*) filter (where s.price is null), coalesce(sum(s.duration_minutes), 0), coalesce(sum(s.price), 0) into v_service_count, v_unpriced_service_count, v_duration, v_total';
+  v_guard_pattern text := $guard$if[[:space:]]+v_service_count[[:space:]]*<>[[:space:]]*cardinality\(p_service_ids\)[[:space:]]+then[[:space:]]+raise[[:space:]]+exception[[:space:]]+'One or more selected services are unavailable at this parlour\.'[[:space:]]+using[[:space:]]+errcode[[:space:]]*=[[:space:]]*'22023'[[:space:]]*;[[:space:]]+end[[:space:]]+if[[:space:]]*;$guard$;
   v_count_guard_old text := '  if v_service_count <> cardinality(p_service_ids) then
     raise exception ''One or more selected services are unavailable at this parlour.'' using errcode = ''22023'';
   end if;';
@@ -58,22 +57,22 @@ begin
   end if;
 
   v_def := pg_get_functiondef(v_oid);
-  if length(v_def) - length(replace(v_def, v_decl_old, '')) <> length(v_decl_old) then
+  if regexp_count(v_def, v_decl_pattern) <> 1 then
     raise exception 'Preflight failed: expected service-count declaration does not occur exactly once.';
   end if;
-  if length(v_def) - length(replace(v_def, v_select_old, '')) <> length(v_select_old) then
+  if regexp_count(v_def, v_select_pattern) <> 1 then
     raise exception 'Preflight failed: expected service price aggregation does not occur exactly once.';
   end if;
-  if length(v_def) - length(replace(v_def, v_count_guard_old, '')) <> length(v_count_guard_old) then
+  if regexp_count(v_def, v_guard_pattern) <> 1 then
     raise exception 'Preflight failed: expected active-service validation block does not occur exactly once.';
   end if;
   if position('v_unpriced_service_count' in v_def) > 0 then
     raise exception 'Preflight failed: unlisted-price guard already exists; inspect current function before applying another patch.';
   end if;
 
-  v_def := replace(v_def, v_decl_old, v_decl_new);
-  v_def := replace(v_def, v_select_old, v_select_new);
-  v_def := replace(v_def, v_count_guard_old, v_count_guard_new);
+  v_def := regexp_replace(v_def, v_decl_pattern, v_decl_new, 'g');
+  v_def := regexp_replace(v_def, v_select_pattern, v_select_new, 'g');
+  v_def := regexp_replace(v_def, v_guard_pattern, v_count_guard_new, 'g');
   execute v_def;
 end
 $preflight$;
