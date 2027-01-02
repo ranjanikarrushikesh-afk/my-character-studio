@@ -135,7 +135,7 @@ Suggested initial decision threshold (a pilot hypothesis, not an industry benchm
 - Any cross-parlour data sharing before explicit consent and tenant-isolation review.
 
 ### Existing safety blockers remain
-- Dev migration 24 (Manager private-note redaction) is still pending according to the project execution record; hiding Manager UI is not a database security fix.
+- Dev migrations 18 (registered-customer booking enforcement), 19 (registered-customer history/cancellation/review enforcement), and 24 (Manager private-note redaction) are still pending according to the project execution record. Migration 08 also remains blocked pending its documented prerequisites. Hiding Manager UI is not a database security fix, and frontend account checks do not replace the pending database enforcement.
 - Audit booking RPC, RLS, review eligibility and tenant isolation before public marketplace traffic.
 - Keep Production untouched. No SQL execution is part of this document or validation work.
 - Existing test accounts, parlours, appointments and migrations must be preserved.
