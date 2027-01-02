@@ -7265,6 +7265,39 @@
         window.scrollTo({ top: 0, behavior: "auto" });
       },
 
+      enterGuestBrowseMode() {
+        if (!SupabaseService.client) {
+          this.setAuthAlert(false, this.t("supaNotConfigured"));
+          this.setAuthCloudPanelOpen(true);
+          return;
+        }
+        const cfg = SupabaseService.loadConfig();
+        cfg.role = "customer";
+        SupabaseService.saveConfig(cfg);
+        SupabaseService.userRole = "customer";
+        this.isGuestBrowsing = true;
+        this.authGateState = "guest";
+        const shell = document.getElementById("appShell");
+        if (shell) {
+          shell.classList.remove("auth-gated", "role-owner", "role-manager");
+          shell.classList.add("role-customer");
+        }
+        this.activeNav = "cust-explore";
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById("view-cust-explore")?.classList.add("active");
+        document.querySelectorAll(".nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.nav === "cust-explore"));
+        this.renderAll();
+        this.refreshCustomerParlours();
+      },
+
+      openCustomerSignIn(message = "") {
+        const cfg = SupabaseService.loadConfig();
+        cfg.role = "customer";
+        SupabaseService.saveConfig(cfg);
+        SupabaseService.userRole = "customer";
+        this.showAuthScreen(message, false, false);
+      },
+
       clearAuthFormInputs() {
         const emailEl = document.getElementById("authEmailInput");
         const passEl = document.getElementById("authPasswordInput");
