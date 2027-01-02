@@ -5103,9 +5103,13 @@
         this.capabilities = {
           ...(this.capabilities || {}),
           hasOwner: Boolean(this.capabilities?.hasOwner),
+          hasManager: Boolean(this.capabilities?.hasManager),
+          hasParlourAccess: Boolean(this.capabilities?.hasParlourAccess),
           hasCustomer: true,
           ownerMember: this.capabilities?.ownerMember || null,
           ownerBranches: Array.isArray(this.capabilities?.ownerBranches) ? this.capabilities.ownerBranches : [],
+          managerBranches: Array.isArray(this.capabilities?.managerBranches) ? this.capabilities.managerBranches : [],
+          workspaceBranches: Array.isArray(this.capabilities?.workspaceBranches) ? this.capabilities.workspaceBranches : [],
           ownerContext: this.capabilities?.ownerContext || this.ownerContext || null,
           profile: this.activeProfile,
           customerAccount: data
@@ -5303,7 +5307,7 @@
           this.activeProfile = null;
           this.ownerContext = null;
           this.capabilities = null;
-          return { hasOwner: false, hasCustomer: false, ownerMember: null, ownerBranches: [], profile: null };
+          return { hasOwner: false, hasManager: false, hasParlourAccess: false, hasCustomer: false, ownerMember: null, ownerBranches: [], managerBranches: [], profile: null };
         }
         // Independent per-query timeouts & AbortControllers (no shared mask)
         const [ownerRes, profileRes, customerRes] = await Promise.allSettled([
@@ -5312,7 +5316,7 @@
           this.getMyCustomerAccount(isCurrentAttempt)
         ]);
         if (typeof isCurrentAttempt === "function" && !isCurrentAttempt()) {
-          return { stale: true, hasOwner: false, hasCustomer: false, ownerMember: null, ownerBranches: [], profile: null };
+          return { stale: true, hasOwner: false, hasManager: false, hasParlourAccess: false, hasCustomer: false, ownerMember: null, ownerBranches: [], managerBranches: [], profile: null };
         }
         if (ownerRes.status === "rejected") {
           const err = ownerRes.reason || new Error("Failed to check parlour membership.");
@@ -5329,13 +5333,17 @@
           if (!err.operation) err.operation = "getMyCustomerAccount";
           throw err;
         }
-        const ownerMember = ownerRes.value || null;
-        const ownerBranches = Array.isArray(this.ownerContext?.branches) ? this.ownerContext.branches : [];
+        const allBranches = Array.isArray(this.ownerContext?.branches) ? this.ownerContext.branches : [];
+        const ownerBranches = allBranches.filter(branch => ["owner","branch_owner","org_owner","org_admin","organization_owner","organization_admin"].includes(String(branch.role || branch.display_role || "").toLowerCase()));
+        const managerBranches = allBranches.filter(branch => ["manager","receptionist","staff"].includes(String(branch.role || branch.display_role || "").toLowerCase()));
+        const ownerMember = ownerBranches.find(branch => branch.parlour_id === this.activeParlourId) || ownerBranches[0] || null;
         const profile = profileRes.value || null;
-        const hasOwner = Boolean((ownerMember && ownerMember.parlour_id) || ownerBranches.length > 0);
+        const hasOwner = ownerBranches.length > 0;
+        const hasManager = managerBranches.length > 0;
+        const hasParlourAccess = hasOwner || hasManager;
         const customerAccount = customerRes.value || null;
         const hasCustomer = Boolean(customerAccount && customerAccount.user_id === this.session.user.id);
-        this.capabilities = { hasOwner, hasCustomer, ownerMember, ownerBranches, ownerContext: this.ownerContext, profile, customerAccount };
+        this.capabilities = { hasOwner, hasManager, hasParlourAccess, hasCustomer, ownerMember, ownerBranches, managerBranches, workspaceBranches: allBranches, ownerContext: this.ownerContext, profile, customerAccount };
         return this.capabilities;
       },
 
@@ -5499,7 +5507,7 @@
           parlourId: capabilities.ownerMember?.parlour_id || null,
           memberRole: capabilities.ownerMember?.role || null,
           capabilities,
-          noParlourMember: !capabilities.hasOwner
+          noParlourMember: !capabilities.hasParlourAccess
         };
       },
 
@@ -7543,7 +7551,7 @@
           !SupabaseService.client ||
           !SupabaseService.session ||
           !SupabaseService.activeParlourId ||
-          !SupabaseService.capabilities?.hasOwner
+          !SupabaseService.capabilities?.hasParlourAccess
         ) {
           return;
         }
@@ -9165,7 +9173,7 @@
         // Switch between authorized organization branches; every RPC still validates access server-side.
         const branchSwitcher = document.getElementById("branchSwitcher");
         if (branchSwitcher) branchSwitcher.addEventListener("click", () => {
-          const branches = Array.isArray(SupabaseService.capabilities?.ownerBranches) ? SupabaseService.capabilities.ownerBranches : [];
+          const branches = Array.isArray(SupabaseService.capabilities?.workspaceBranches) ? SupabaseService.capabilities.workspaceBranches : [];
           if (branches.length < 2) return;
           const existing = document.getElementById("branchPickerOverlay");
           if (existing) existing.remove();
