@@ -28,7 +28,9 @@
 - `18_registered_customer_booking_enforcement.sql` — prepared, **NOT executed**. Replaces the customer booking RPC so it requires a row in `customer_accounts` for `auth.uid()` and derives the booking name/phone from that registered account (not caller-supplied RPC arguments). It preserves the existing RPC signature and authenticated-only grant model; it does not change table rows, RLS policies, table grants, Storage, or existing bookings. Apply only to `Parlour-Saathi-Dev`, after confirming Migration 17 is present. Customer1 is registered; Customer2 remains unregistered and should be denied at the database boundary.
 
 - `19_registered_customer_history_review_enforcement.sql` — prepared, **NOT executed**. Depends on Migration 17 and protects Customer booking history, cancellation and review submission by requiring a registered `customer_accounts` row for `auth.uid()`. It preserves appointment ownership, cancellation eligibility, completed-appointment review eligibility and pending moderation. No existing rows, table grants, RLS policies or Storage objects are changed.
-- `21_optional_booking_cancellation_reason.sql` — prepared, **NOT executed**. Depends on Migration 17 being applied first (already executed in Dev). It is compatible with later Migrations 18 and 19; those later migrations must not overwrite the two-argument cancellation RPC. Adds nullable `appointments.cancellation_reason` (max 500 chars), preserves registered-customer ownership and future-booking eligibility checks, and adds a branch-scoped owner/manager/receptionist cancellation RPC. The reason is optional; supported values are localized UI labels, with optional free text for “Other”. Do not deploy the updated cancellation UI to Preview until this migration has been executed and verified in Dev.
+- `21_optional_booking_cancellation_reason.sql` — executed successfully in `Parlour-Saathi-Dev` on 2027-01-02 (user-confirmed). Adds nullable `appointments.cancellation_reason` (max 500 chars), preserves registered-customer ownership and future-booking eligibility checks, and adds a branch-scoped owner/manager/receptionist cancellation RPC. The reason is optional; supported values are localized UI labels, with optional free text for “Other”.
+
+- `22_owner_manager_workspace_data_separation.sql` — prepared, **NOT executed**. Must be applied only after Migration 09 has been executed in Dev. Restricts `get_owner_parlour_data(uuid)` to branch owners and organization owners/admins, and adds a separate `get_manager_parlour_data(uuid)` RPC with operational-only data and no customer notes/auth identifiers. Does not modify existing rows or memberships. Do not execute in Production.
 
 
 - `06_owner_operations_rpc.sql` is superseded and intentionally a no-op. Do not execute the old monolithic bundle. Use only `06a_owner_profile_settings_dashboard.sql`, `06b_owner_services_customers.sql`, and `06c_owner_publishing_permissions.sql`.
@@ -45,3 +47,12 @@
 - Preview synced in commit `ee82cdc718841da2516b94b5c350c07ab7acc70a`; workflow run #32 (`52984234638`) succeeded, including inline JavaScript validation and GitHub Pages deployment. Exactly one `github-pages` artifact was produced.
 - Preview `index.html` was verified byte-for-byte equal to the Dev source after the two documented Preview-only transforms (manifest path and removal of service-worker registration).
 - This is a frontend/source + Preview change only. It does not execute Migration 10 or change either Supabase database.
+
+
+## Owner / Manager workspace separation (2027-01-02)
+
+- Development work is isolated on branch `parlour-saathi-role-workspaces`; Production and the existing populated Dev database are not modified by GitHub source commits.
+- Owner workspace: full branch/business controls. Manager workspace: bookings and services operations only; customer-management navigation, Owner settings, publishing and Receptionist integration are not shown.
+- Branch switching now uses a request generation guard so stale responses from a previous branch cannot overwrite the newly selected branch. Failed loads show a localized retry state rather than silently leaving a blank screen.
+- The frontend routes Manager data reads to `get_manager_parlour_data(uuid)`. Until Migration 22 is executed after Migration 09 in Dev, the Manager workspace read will intentionally fail; do not deploy this frontend to Preview before the required Dev migration and runtime tests.
+- Current UI work is a development implementation and still requires JavaScript CI validation, mobile runtime verification, role negative tests and database RPC verification.
