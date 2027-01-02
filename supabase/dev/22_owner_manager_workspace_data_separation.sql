@@ -163,7 +163,7 @@ begin
       or p.proconfig is null
       or not ('search_path=pg_catalog, public, auth, pg_temp'=any(p.proconfig))
       or has_function_privilege('anon',p.oid,'EXECUTE')
-      or has_function_privilege('public',p.oid,'EXECUTE')
+      or exists(select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) ax where ax.grantee=0 and ax.privilege_type='EXECUTE')
       or not has_function_privilege('authenticated',p.oid,'EXECUTE')
     );
   if v_bad<>0 then raise exception 'Migration 22 verification failed: % RPC security/ACL mismatches.',v_bad; end if;
