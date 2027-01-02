@@ -6861,7 +6861,7 @@
               name: s.name,
               description: s.description || "",
               category: s.description || "Services",
-              price: Number(s.price) || 0,
+              price: s.price == null ? null : Number(s.price),
               duration: Number(s.duration_minutes) || 30,
               active: true
             })) : [],
@@ -9885,7 +9885,7 @@
                 <div class="fw-600" style="font-size:13.5px;">${Utils.esc(s.name)}</div>
                 <div class="small muted">${Number(s.duration) || 30} ${Utils.esc(this.t("minsShort"))}</div>
               </div>
-              <div class="fw-700" style="color:var(--primary-dark);">${Utils.formatINR(s.price)}</div>
+              <div class="fw-700" style="color:var(--primary-dark);">${s.price == null ? Utils.esc(this.t("custSearchPriceNotListed")) : Utils.formatINR(s.price)}</div>
             </div>
           `).join("") : `<div class="small muted">${Utils.esc(this.t("noSvcCategory"))}</div>`}
           <div class="mt-3" style="padding-top:12px;border-top:1px solid var(--border);">
@@ -10940,14 +10940,15 @@
 
         const renderServices = () => {
           const count = selectedServices.length;
+          const hasUnlistedPrice = selectedServices.some(s => s.price == null);
           const total = selectedServices.reduce((acc, s) => acc + (Number(s.price) || 0), 0);
           const totalDur = selectedServices.reduce((acc, s) => acc + (Number(s.duration) || 0), 0);
           cbSelectedCount.textContent = `${this.t("selectedLabel")}: ${count}${totalDur ? ` • ${totalDur} ${this.t("minsShort")}` : ""}`;
-          cbSelectedTotal.textContent = `${this.t("totalAmount")}: ${Utils.formatINR(total)}`;
+          cbSelectedTotal.textContent = `${this.t("totalAmount")}: ${hasUnlistedPrice ? this.t("custSearchPriceNotListed") : Utils.formatINR(total)}`;
           cbSelectedChips.innerHTML = selectedServices.map(s => `
             <span class="cb-svc-chip">
               <span>${Utils.esc(s.name)}</span>
-              <span class="cb-svc-chip-meta">${Utils.formatINR(s.price)}</span>
+              <span class="cb-svc-chip-meta">${s.price == null ? Utils.esc(this.t("custSearchPriceNotListed")) : Utils.formatINR(s.price)}</span>
               <button type="button" class="cb-svc-chip-rm" data-cb-rm="${Utils.esc(s.id)}" aria-label="Remove ${Utils.esc(s.name)}">×</button>
             </span>
           `).join("");
@@ -10981,7 +10982,7 @@
                   </div>
                   <div class="cb-svc-meta-row">
                     <span class="cb-svc-duration">${durMin} ${Utils.esc(this.t("minsShort"))}</span>
-                    <span class="cb-svc-price">${Utils.formatINR(s.price)}</span>
+                    <span class="cb-svc-price">${s.price == null ? Utils.esc(this.t("custSearchPriceNotListed")) : Utils.formatINR(s.price)}</span>
                   </div>
                 </div>
                 <span class="cb-svc-check-circle" aria-hidden="true">${checkSvg}</span>
@@ -10994,7 +10995,7 @@
               if (!svc) return;
               const idx = selectedServices.findIndex(x => x.id === svc.id);
               if (idx >= 0) selectedServices.splice(idx, 1);
-              else selectedServices.push({ id: svc.id, supabaseId: svc.supabaseId || svc.id, name: svc.name, price: Number(svc.price) || 0, duration: Number(svc.duration) || 30 });
+              else selectedServices.push({ id: svc.id, supabaseId: svc.supabaseId || svc.id, name: svc.name, price: svc.price == null ? null : Number(svc.price), duration: Number(svc.duration) || 30 });
               cbServiceErr.classList.remove("show");
               cbTimeErr.classList.remove("show");
               hideError();
@@ -11408,7 +11409,7 @@
             id: svc.id,
             name: svc.name,
             category: svc.category || "Other Services",
-            price: Number(svc.price) || 0,
+            price: isCustMode && svc.price == null ? null : (Number(svc.price) || 0),
             duration: Number(svc.duration) || 0
           });
         });
