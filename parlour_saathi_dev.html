@@ -10862,6 +10862,9 @@
             <div class="appt-actions">
               ${isCust ? `
                 <button type="button" class="btn btn-outline btn-sm" data-action="details" data-id="${a.id}">${Utils.esc(this.t("details"))}</button>
+                ${(a.status === "completed" && SupabaseService.isUuid(a.parlour_id)) ? `
+                  <button type="button" class="btn btn-outline btn-sm" data-action="rebook" data-id="${a.id}">${this.state.language === "mr" ? "पुन्हा बुक करा" : this.state.language === "hi" ? "फिर से बुक करें" : "Book again"}</button>
+                ` : ""}
                 ${(canCheckReview && !existingReview) ? `
                   <button type="button" class="btn btn-secondary btn-sm" data-action="review" data-id="${a.id}">★ ${Utils.esc(this.t("writeReviewBtn"))}</button>
                 ` : ""}
@@ -11001,6 +11004,14 @@
               this.openBookingDetailsModal(appt);
             } else if (action === "review") {
               if (this.isCustomerMode()) this.openWriteReviewModal(appt);
+            } else if (action === "rebook") {
+              if (!this.isCustomerMode() || appt.status !== "completed" || !SupabaseService.isUuid(appt.parlour_id)) return;
+              const ok = await this.selectCustomerParlour(appt.parlour_id, true);
+              if (!ok || this.customerCatalog?.parlour?.id !== appt.parlour_id) return;
+              const oldServices = this.normalizeAppointmentServices(appt);
+              const serviceIds = oldServices.map(x => x.id || x.service_id || x.supabaseId).filter(id => SupabaseService.isUuid(id));
+              this.customerRebookDraft = { parlourId: appt.parlour_id, serviceIds };
+              this.openCustomerBookingModal();
             } else if (action === "reschedule") {
               this.openRescheduleModal(appt);
             } else if (action === "edit") {
@@ -11034,6 +11045,14 @@
         const initName = String(prof.full_name || "").trim();
         const initPhone = String(prof.phone || "").trim();
         const selectedServices = [];
+        const rebookDraft = this.customerRebookDraft?.parlourId === parlourId ? this.customerRebookDraft : null;
+        this.customerRebookDraft = null;
+        if (rebookDraft?.serviceIds?.length) {
+          rebookDraft.serviceIds.forEach(id => {
+            const svc = catalogServices.find(x => x.id === id || x.supabaseId === id);
+            if (svc && !selectedServices.some(x => x.id === svc.id)) selectedServices.push({ id: svc.id, supabaseId: svc.supabaseId || svc.id, name: svc.name, price: Number(svc.price), duration: Number(svc.duration) || 30 });
+          });
+        }
         let isLoadingBusy = false;
         let busyLoadError = "";
         let busyLoadSeq = 0;
