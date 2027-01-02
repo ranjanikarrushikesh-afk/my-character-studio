@@ -35,7 +35,7 @@ Absence from this source scan is not proof that a feature exists nowhere in ever
 
 The branch's `supabase/dev/README.md` contains stale statements saying migrations 18 and 19 are prepared but not executed. The user-provided latest Dev history says migrations 17, 18 and 19 were executed and verified; migrations 23A/23B and 25/26 were also reported executed, with migration 26 verified on 2027-01-02. The live `create_customer_booking` definition independently confirms the registered-customer gate and listed-price guard.
 
-The tracked `supabase/dev/` directory on this branch currently contains files only through migration 21. It does not contain the later migration artifacts 23A/23B/25/26 described in the live Dev history. Consequently, this branch is not yet a complete, reproducible record of the live Dev schema. Do not replay or reconstruct missing migrations by guessing. Recover the exact authoritative SQL artifacts from their source branch/history before any future database work.
+At the start of this audit the tracked `supabase/dev/` directory contained files only through migration 21. The exact historical source artifacts for `09_22_owner_manager_workspace.sql`, 22, 23A/23B, retired 23, held 24, and 25/26 have since been restored to this branch from `parlour-saathi-service-discovery` in separate GitHub commits. This was source-history recovery only; no SQL was executed. Migration 25 defines `search_public_parlour_services`, while the other three public discovery RPCs are sourced in Migration 01 and the booking RPC in Migration 04, then patched by later migrations.
 
 Migration 08 remains intentionally unexecuted; do not apply blanket browser-table revokes until the documented owner/customer regression and negative authorization tests are complete. Migration 09 remains held. Production remains out of scope.
 
@@ -51,8 +51,15 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 
 ## 5. Safety / scope
 
-- This audit made no Supabase changes and did not touch Production.
+- This audit and source-history recovery made no Supabase changes and did not touch Production.
 - No migrations have been run.
 - Existing Dev Auth users, parlours, customers, appointments, reviews and confirmed bookings must remain intact.
 - Future DB changes must be additive, preflighted, transaction-safe where possible and post-verified.
 - Do not call the product market-ready until the release gates in `docs/market-ready-product-blueprint.md` pass.
+
+
+## Follow-up source reconciliation
+
+- Restored exact migration SQL artifacts to `parlour-saathi-market-ready`; see `supabase/dev/README.md` for the corrected current execution matrix.
+- Compared the active branch's `parlour_saathi_dev.html` with `parlour-saathi-direction-c-ui`: the latter includes the service-first discovery RPC call and the approved Direction C tokens; the active market-ready branch's HTML does not yet include those changes. Do not blindly replace the full HTML file because the source branches have diverged and the change includes unrelated workflow code. Isolate and review the intended UI/service-discovery changes before porting.
+- The Direction C source still does not contain favourites or dated special-closure UI, and no explicit Busy 30m/1h/2h/custom workflow was found in that source scan. These remain implementation gaps.
