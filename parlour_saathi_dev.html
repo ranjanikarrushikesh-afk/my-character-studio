@@ -13712,9 +13712,9 @@
         if (!root) return;
         const lang = this.state.language || "en";
         const copy = {
-          en: { title:"Days off & blocked times", sub:"Stop new bookings when your parlour is closed.", date:"Date", full:"Full day", partial:"Specific time", from:"From", to:"To", reason:"Reason (optional)", save:"Block this time", list:"Existing closures", empty:"No closures added yet.", loading:"Loading…", remove:"Remove", done:"Closure saved.", removed:"Closure removed." },
-          mr: { title:"बंद दिवस आणि वेळ", sub:"पार्लर बंद असताना नवीन बुकिंग थांबवा.", date:"तारीख", full:"पूर्ण दिवस", partial:"ठराविक वेळ", from:"पासून", to:"पर्यंत", reason:"कारण (ऐच्छिक)", save:"ही वेळ बंद करा", list:"सध्याचे बंद वेळापत्रक", empty:"अजून कोणतीही बंद वेळ नाही.", loading:"लोड होत आहे…", remove:"काढा", done:"बंद वेळ जतन झाली.", removed:"बंद वेळ काढली." },
-          hi: { title:"बंद दिन और समय", sub:"पार्लर बंद होने पर नई बुकिंग रोकें।", date:"तारीख", full:"पूरा दिन", partial:"विशेष समय", from:"से", to:"तक", reason:"कारण (वैकल्पिक)", save:"यह समय बंद करें", list:"मौजूदा बंद समय", empty:"अभी कोई बंद समय नहीं है।", loading:"लोड हो रहा है…", remove:"हटाएं", done:"बंद समय सेव हुआ।", removed:"बंद समय हटाया गया।" }
+          en: { title:"Days off & blocked times", sub:"Stop new bookings when your parlour is closed.", date:"Date", full:"Full day", partial:"Specific time", from:"From", to:"To", reason:"Reason (optional)", save:"Block this time", list:"Existing closures", empty:"No closures added yet.", loading:"Loading…", remove:"Remove", inactive:"Inactive", done:"Closure saved.", removed:"Closure removed." },
+          mr: { title:"बंद दिवस आणि वेळ", sub:"पार्लर बंद असताना नवीन बुकिंग थांबवा.", date:"तारीख", full:"पूर्ण दिवस", partial:"ठराविक वेळ", from:"पासून", to:"पर्यंत", reason:"कारण (ऐच्छिक)", save:"ही वेळ बंद करा", list:"सध्याचे बंद वेळापत्रक", empty:"अजून कोणतीही बंद वेळ नाही.", loading:"लोड होत आहे…", remove:"काढा", inactive:"बंद", done:"बंद वेळ जतन झाली.", removed:"बंद वेळ काढली." },
+          hi: { title:"बंद दिन और समय", sub:"पार्लर बंद होने पर नई बुकिंग रोकें।", date:"तारीख", full:"पूरा दिन", partial:"विशेष समय", from:"से", to:"तक", reason:"कारण (वैकल्पिक)", save:"यह समय बंद करें", list:"मौजूदा बंद समय", empty:"अभी कोई बंद समय नहीं है।", loading:"लोड हो रहा है…", remove:"हटाएं", inactive:"बंद", done:"बंद समय सेव हुआ।", removed:"बंद समय हटाया गया।" }
         }[lang] || {};
         const parlourId = SupabaseService.activeParlourId;
         if (!SupabaseService.client || !SupabaseService.session || !parlourId || SupabaseService.userRole !== "owner" || !["owner", "org_owner", "org_admin"].includes(String(SupabaseService.activeMemberRole || "").toLowerCase())) {
@@ -13770,7 +13770,8 @@
           else list.innerHTML = this.ownerClosures.map(c => {
             const full = !c.start_time && !c.end_time;
             const when = full ? copy.full : `${String(c.start_time).slice(0,5)} – ${String(c.end_time).slice(0,5)}`;
-            return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;"><div><strong>${Utils.esc(c.closure_date)}</strong><div class="text-muted">${Utils.esc(when)}${c.reason ? " · "+Utils.esc(c.reason) : ""}</div></div><button type="button" class="btn btn-outline btn-sm" data-remove-closure="${Utils.esc(c.id)}">${Utils.esc(copy.remove)}</button></div>`;
+            const active = c.is_active === true;
+            return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;opacity:${active ? "1" : ".65"};"><div><strong>${Utils.esc(c.closure_date)}</strong><div class="text-muted">${Utils.esc(when)}${c.reason ? " · "+Utils.esc(c.reason) : ""}${active ? "" : " · "+Utils.esc(copy.inactive)}</div></div>${active ? `<button type="button" class="btn btn-outline btn-sm" data-remove-closure="${Utils.esc(c.id)}">${Utils.esc(copy.remove)}</button>` : ""}</div>`;
           }).join("");
           list.querySelectorAll("[data-remove-closure]").forEach(btn => btn.addEventListener("click", async () => {
             btn.disabled = true;
