@@ -10343,6 +10343,9 @@
       },
 
       renderCustomerExplore() {
+        if (this.isCustomerAuthenticated() && !this.customerFavouritesLoaded && !this.customerFavouritesLoading) {
+          this.refreshCustomerFavourites();
+        }
         const el = document.getElementById("custExploreList");
         if (!el) return;
         const setTxt = (id, key) => { const n = document.getElementById(id); if (n) n.textContent = this.t(key); };
