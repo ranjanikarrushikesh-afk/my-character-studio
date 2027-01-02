@@ -31,6 +31,30 @@ begin
   ) then
     raise exception 'Preflight failed: parlour public profile columns differ from the audited directory.';
   end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='organizations'
+      and column_name in ('id','status')
+    group by table_schema, table_name having count(*)=2
+  ) then
+    raise exception 'Preflight failed: organization lifecycle columns differ from the audited public directory.';
+  end if;
+  if exists (
+    select 1
+    from (values
+      ('services','price','numeric'),
+      ('services','duration_minutes','integer'),
+      ('parlours','latitude','numeric'),
+      ('parlours','longitude','numeric')
+    ) expected(table_name,column_name,expected_type)
+    join information_schema.columns c
+      on c.table_schema='public'
+     and c.table_name=expected.table_name
+     and c.column_name=expected.column_name
+    where c.data_type<>expected.expected_type
+  ) then
+    raise exception 'Preflight failed: price, duration or coordinate column types differ from the audited RPC return contract.';
+  end if;
 end
 $preflight$;
 
