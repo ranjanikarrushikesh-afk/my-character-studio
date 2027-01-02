@@ -7839,6 +7839,11 @@
           this.showAuthScreen("", false, false);
           return false;
         }
+        if (mode === "manager") {
+          this.renderAuthScreen();
+          this.toast(({ en: "Manager access is not available in this version.", mr: "या आवृत्तीत Manager प्रवेश उपलब्ध नाही.", hi: "इस संस्करण में Manager access उपलब्ध नहीं है।" }[this.state?.language || "en"]));
+          return false;
+        }
         if (mode === "owner") {
           let member = (options.verifiedMember && options.verifiedMember.parlour_id)
             ? options.verifiedMember
@@ -8643,7 +8648,7 @@
             const sessEmail = sess.user?.email || "";
             const badgeLabel = (caps.hasOwner && caps.hasCustomer)
               ? this.t("dualRoleLabel")
-              : (caps.hasOwner ? this.t("supaRoleOwner") : (caps.hasManager ? this.t("supaRoleManager") : (caps.hasCustomer ? this.t("supaRoleCustomer") : this.t("noCustomerAccountRegistered"))));
+              : (caps.hasOwner ? this.t("supaRoleOwner") : (caps.hasManager ? ({ en: "Access unavailable", mr: "प्रवेश सध्या उपलब्ध नाही", hi: "पहुँच अभी उपलब्ध नहीं है" }[this.state?.language || "en"]) : (caps.hasCustomer ? this.t("supaRoleCustomer") : this.t("noCustomerAccountRegistered"))));
             continueCard.style.display = "block";
             const lbl = document.getElementById("authContinueLabel");
             const badgeEl = document.getElementById("authContinueRoleBadge");
@@ -9438,13 +9443,12 @@
         document.querySelectorAll("#parlourSubTabs .seg-btn").forEach(b => {
           b.classList.toggle("active", b.dataset.sub === sub);
         });
-        ["services", "whatsapp", "settings", "team"].forEach(id => {
+        ["services", "whatsapp", "settings"].forEach(id => {
           const subEl = document.getElementById(`sub-${id}`);
           if (subEl) subEl.style.display = id === sub ? "block" : "none";
         });
         if (sub === "services") this.renderServices();
         if (sub === "whatsapp") this.renderWhatsAppSection();
-        if (sub === "team") this.renderTeamManagement();
         if (sub === "settings") {
           this._publishUi = null; // re-check listing status each time Settings is opened
           this.renderSettingsSection();
