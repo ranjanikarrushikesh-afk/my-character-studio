@@ -51,7 +51,8 @@ begin
       on c.table_schema='public'
      and c.table_name=expected.table_name
      and c.column_name=expected.column_name
-    where c.data_type<>expected.expected_type
+    where (expected.expected_type='coordinate' and c.data_type not in ('numeric','double precision'))
+       or (expected.expected_type<>'coordinate' and c.data_type<>expected.expected_type)
   ) then
     raise exception 'Preflight failed: price, duration or coordinate column types differ from the audited RPC return contract.';
   end if;
@@ -86,7 +87,7 @@ set search_path = pg_catalog, public, pg_temp
 as $function$
   select
     p.id, p.name, p.address, p.area, p.city, p.state, p.pincode,
-    p.latitude, p.longitude,
+    p.latitude::double precision, p.longitude::double precision,
     s.id, s.name, s.description, s.price, s.duration_minutes
   from public.services s
   join public.parlours p on p.id = s.parlour_id
