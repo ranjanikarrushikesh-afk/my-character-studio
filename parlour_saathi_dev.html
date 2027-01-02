@@ -6897,8 +6897,13 @@
       },
       async loadCustomerBusySlots(dateISO) {
         const pid = SupabaseService.loadConfig().customerParlourId;
+        const selectionSeq = this._selectParlourSeq;
         if (!SupabaseService.client || !SupabaseService.isUuid(pid) || !dateISO) return [];
         const slots = await SupabaseService.getPublicBusySlots(pid, dateISO);
+        // A parlour switch can happen while the busy-slot RPC is in flight.
+        // Never let a stale response repopulate the new parlour's availability cache.
+        if (selectionSeq !== this._selectParlourSeq ||
+            pid !== SupabaseService.loadConfig().customerParlourId) return [];
         this.customerBusySlotsByDate[dateISO] = slots;
         return slots;
       },
