@@ -44,8 +44,8 @@ begin
     from (values
       ('services','price','numeric'),
       ('services','duration_minutes','integer'),
-      ('parlours','latitude','double precision'),
-      ('parlours','longitude','double precision')
+      ('parlours','latitude','coordinate'),
+      ('parlours','longitude','coordinate')
     ) expected(table_name,column_name,expected_type)
     join information_schema.columns c
       on c.table_schema='public'
