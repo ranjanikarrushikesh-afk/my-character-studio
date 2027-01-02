@@ -10362,7 +10362,7 @@
         const titleEl = document.getElementById("custBookingsTitle");
         if (titleEl) titleEl.textContent = this.t("custBookingsTitle");
         const rBtn = document.getElementById("custBookingsRefreshBtn");
-        if (rBtn) rBtn.textContent = this.t("custRefreshBtn");
+        if (rBtn) { rBtn.textContent = this.t("custRefreshBtn"); rBtn.style.display = this.isGuestBrowsing ? "none" : ""; }
         if (this.isGuestBrowsing) {
           tabsEl.innerHTML = "";
           el.innerHTML = `
