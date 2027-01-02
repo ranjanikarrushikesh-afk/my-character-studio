@@ -3033,6 +3033,9 @@
         locRadiusAll: "All",
         locAwaySuffix: "away",
         locSearchPlaceholder: "Search name, city, area or PIN code...",
+        custSearchPlaceholder: "Search a service (e.g. Facial, Waxing, Hair Spa)...",
+        custSearchHint: "Search active services across published parlours. Results show matching services and listed prices; availability is checked after you select a parlour and date.",
+        custSearchPriceNotListed: "Price not listed",
         custSearchBtn: "Search",
         custSearchClearBtn: "Clear",
         custSearchingLabel: "Searching published parlours…",
@@ -3483,6 +3486,9 @@
         locRadiusAll: "सर्व",
         locAwaySuffix: "अंतरावर",
         locSearchPlaceholder: "नाव, शहर, एरिया किंवा पिन कोड शोधा...",
+        custSearchPlaceholder: "सेवा शोधा (उदा. फेशियल, वॅक्सिंग, हेअर स्पा)...",
+        custSearchHint: "प्रकाशित पार्लर्समधील उपलब्ध सेवा शोधा. जुळणाऱ्या सेवा आणि नमूद केलेल्या किंमती दिसतील; पार्लर व तारीख निवडल्यानंतरच उपलब्ध वेळ तपासली जाईल.",
+        custSearchPriceNotListed: "किंमत नमूद नाही",
         custSearchBtn: "शोधा",
         custSearchClearBtn: "काढा",
         custSearchingLabel: "प्रकाशित पार्लर्स शोधत आहे…",
@@ -3933,6 +3939,9 @@
         locRadiusAll: "सभी",
         locAwaySuffix: "दूर",
         locSearchPlaceholder: "नाम, शहर, एरिया या पिन कोड खोजें...",
+        custSearchPlaceholder: "सेवा खोजें (जैसे फेशियल, वैक्सिंग, हेयर स्पा)...",
+        custSearchHint: "प्रकाशित पार्लर में सक्रिय सेवाएं खोजें। मिलती-जुलती सेवाएं और दी गई कीमतें दिखेंगी; उपलब्ध समय पार्लर और तारीख चुनने के बाद ही जांचा जाएगा।",
+        custSearchPriceNotListed: "कीमत नहीं दी गई",
         custSearchBtn: "खोजें",
         custSearchClearBtn: "हटाएं",
         custSearchingLabel: "प्रकाशित पार्लर खोजे जा रहे हैं…",
@@ -6214,7 +6223,7 @@
             id: row.service_id,
             name: row.service_name || "",
             description: row.service_description || "",
-            price: Number(row.service_price) || 0,
+            price: row.service_price == null ? null : Number(row.service_price),
             duration: Number(row.duration_minutes) || 30
           });
         });
@@ -9774,7 +9783,7 @@
                 <div class="parlour-market-name">${Utils.esc(p.name || "Parlour")}</div>
                 ${areaCity ? `<div class="parlour-loc-meta fw-600">${Utils.esc(areaCity)}${p.pincode ? ` • ${Utils.esc(p.pincode)}` : ""}</div>` : ""}
                 ${addrLine ? `<div class="parlour-market-addr">${Utils.esc(addrLine)}</div>` : ""}
-                ${Array.isArray(p.matchedServices) && p.matchedServices.length ? `<div class="small mt-1" style="line-height:1.45;">${p.matchedServices.slice(0,3).map(service => `<div><span class="fw-600">${Utils.esc(service.name)}</span> · ${Utils.formatINR(service.price)} · ${Number(service.duration) || 30} min</div>`).join("")}${p.matchedServices.length > 3 ? `<div class="muted">+${p.matchedServices.length - 3} more matching services</div>` : ""}</div>` : ""}
+                ${Array.isArray(p.matchedServices) && p.matchedServices.length ? `<div class="small mt-1" style="line-height:1.45;">${p.matchedServices.slice(0,3).map(service => `<div><span class="fw-600">${Utils.esc(service.name)}</span> · ${(service.price == null ? Utils.esc(this.t("custSearchPriceNotListed")) : Utils.formatINR(service.price))} · ${Number(service.duration) || 30} min</div>`).join("")}${p.matchedServices.length > 3 ? `<div class="muted">+${p.matchedServices.length - 3} more matching services</div>` : ""}</div>` : ""}
                 <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;">${distPill}${ratingPill}</div>
               </div>
             </div>
@@ -10137,7 +10146,7 @@
         const titleEl = document.getElementById("custSearchTitle");
         if (titleEl) titleEl.textContent = this.t("custSearchTitle");
         const inp = document.getElementById("custSearchInput");
-        if (inp) inp.placeholder = "Search a service (e.g. Facial, Waxing, Hair Spa)...";
+        if (inp) inp.placeholder = this.t("custSearchPlaceholder");
         const searchBtn = document.getElementById("custSearchBtn");
         if (searchBtn) searchBtn.textContent = this.t("custSearchBtn");
         const clearBtn = document.getElementById("custSearchClearBtn");
@@ -10146,7 +10155,7 @@
           clearBtn.style.display = this.custSearchQuery.trim() ? "inline-flex" : "none";
         }
         const hintEl = document.getElementById("custSearchHint");
-        if (hintEl) hintEl.innerHTML = `<span>Search active services across published parlours. Results show matching service names and listed prices; availability is checked only after you select a parlour and date.</span>`;
+        if (hintEl) hintEl.textContent = this.t("custSearchHint");
         this.renderCustomerLocationBar("custSearch");
 
         if (this.custSearchLoading) {
