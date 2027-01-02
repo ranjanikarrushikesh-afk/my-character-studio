@@ -2651,6 +2651,7 @@
         <div class="segmented" id="parlourSubTabs">
           <button type="button" class="seg-btn active" data-sub="services" data-i18n="servicesTab">Services</button>
           <button type="button" class="seg-btn" data-sub="whatsapp" data-i18n="whatsappTab">Receptionist</button>
+          <button type="button" class="seg-btn" data-sub="closures">Closures</button>
           <button type="button" class="seg-btn" data-sub="settings" data-i18n="settingsTab">Settings</button>
         </div>
 
@@ -2663,6 +2664,9 @@
           <div class="filter-row" id="serviceCategoryTabs"></div>
           <div id="servicesList"></div>
         </div>
+
+        <!-- Sub-view: Closures -->
+        <div id="sub-closures" style="display:none;"><div id="closuresSection"></div></div>
 
         <!-- Sub-view: WhatsApp Integration -->
         <div id="sub-whatsapp" style="display:none;">
@@ -6521,6 +6525,8 @@
       custBookingFilter: "all",
       activeNav: "home",
       activeParlourSub: "services",
+      ownerClosures: [],
+      ownerClosuresLoading: false,
       bookingFilter: "today",
       bookingSearch: "",
       customerSearch: "",
@@ -9511,18 +9517,19 @@
       },
 
       switchParlourSub(sub) {
-        if (!["services", "whatsapp", "settings"].includes(sub)) sub = "services";
+        if (!["services", "whatsapp", "settings", "closures"].includes(sub)) sub = "services";
         const isManager = String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
         if (isManager && sub !== "services") sub = "services";
         this.activeParlourSub = sub;
         document.querySelectorAll("#parlourSubTabs .seg-btn").forEach(b => {
           b.classList.toggle("active", b.dataset.sub === sub);
         });
-        ["services", "whatsapp", "settings"].forEach(id => {
+        ["services", "whatsapp", "settings", "closures"].forEach(id => {
           const subEl = document.getElementById(`sub-${id}`);
           if (subEl) subEl.style.display = id === sub ? "block" : "none";
         });
         if (sub === "services") this.renderServices();
+        if (sub === "closures") this.renderOwnerClosures();
         if (sub === "whatsapp") this.renderWhatsAppSection();
         if (sub === "settings") {
           this._publishUi = null; // re-check listing status each time Settings is opened
@@ -13690,6 +13697,87 @@
             await this.renderTeamManagement();
           }catch(err){this.toast(err?.message||String(err));btn.disabled=false;}
         });
+      },
+
+      /* --------------------------------------------------------
+         OWNER DATED CLOSURES
+         -------------------------------------------------------- */
+      async renderOwnerClosures() {
+        const root = document.getElementById("closuresSection");
+        if (!root) return;
+        const lang = this.state.language || "en";
+        const copy = {
+          en: { title:"Days off & blocked times", sub:"Stop new bookings when your parlour is closed.", date:"Date", full:"Full day", partial:"Specific time", from:"From", to:"To", reason:"Reason (optional)", save:"Block this time", list:"Existing closures", empty:"No closures added yet.", loading:"Loading…", remove:"Remove", done:"Closure saved.", removed:"Closure removed." },
+          mr: { title:"बंद दिवस आणि वेळ", sub:"पार्लर बंद असताना नवीन बुकिंग थांबवा.", date:"तारीख", full:"पूर्ण दिवस", partial:"ठराविक वेळ", from:"पासून", to:"पर्यंत", reason:"कारण (ऐच्छिक)", save:"ही वेळ बंद करा", list:"सध्याचे बंद वेळापत्रक", empty:"अजून कोणतीही बंद वेळ नाही.", loading:"लोड होत आहे…", remove:"काढा", done:"बंद वेळ जतन झाली.", removed:"बंद वेळ काढली." },
+          hi: { title:"बंद दिन और समय", sub:"पार्लर बंद होने पर नई बुकिंग रोकें।", date:"तारीख", full:"पूरा दिन", partial:"विशेष समय", from:"से", to:"तक", reason:"कारण (वैकल्पिक)", save:"यह समय बंद करें", list:"मौजूदा बंद समय", empty:"अभी कोई बंद समय नहीं है।", loading:"लोड हो रहा है…", remove:"हटाएं", done:"बंद समय सेव हुआ।", removed:"बंद समय हटाया गया।" }
+        }[lang] || {};
+        const parlourId = SupabaseService.activeParlourId;
+        if (!SupabaseService.client || !SupabaseService.session || !parlourId || SupabaseService.userRole !== "owner" || String(SupabaseService.activeMemberRole || "").toLowerCase() !== "owner") {
+          root.innerHTML = '<div class="card">Only the parlour owner can manage closures.</div>';
+          return;
+        }
+        root.innerHTML = `
+          <div class="section-head"><h2 class="section-title">${Utils.esc(copy.title)}</h2></div>
+          <p class="text-muted" style="margin:0 0 14px;">${Utils.esc(copy.sub)}</p>
+          <form id="closureForm" class="card" style="display:grid;gap:12px;">
+            <div class="form-group"><label class="form-label" for="closureDate">${Utils.esc(copy.date)}</label><input class="input" id="closureDate" type="date" required min="${this.getNowIST().dateISO}" /></div>
+            <div class="form-group"><label class="form-label"><input type="radio" name="closureMode" value="full" checked /> ${Utils.esc(copy.full)}</label><label class="form-label"><input type="radio" name="closureMode" value="partial" /> ${Utils.esc(copy.partial)}</label></div>
+            <div id="closureTimeFields" style="display:none;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="form-group"><label class="form-label" for="closureFrom">${Utils.esc(copy.from)}</label><input class="input" id="closureFrom" type="time" /></div>
+              <div class="form-group"><label class="form-label" for="closureTo">${Utils.esc(copy.to)}</label><input class="input" id="closureTo" type="time" /></div>
+            </div>
+            <div class="form-group"><label class="form-label" for="closureReason">${Utils.esc(copy.reason)}</label><input class="input" id="closureReason" maxlength="160" /></div>
+            <button class="btn btn-primary" type="submit">${Utils.esc(copy.save)}</button>
+          </form>
+          <div class="section-head" style="margin-top:20px;"><h3 class="section-title">${Utils.esc(copy.list)}</h3></div>
+          <div id="closureList"><div class="card">${Utils.esc(copy.loading)}</div></div>`;
+        const form = document.getElementById("closureForm");
+        const modeFields = document.getElementById("closureTimeFields");
+        form.querySelectorAll('input[name="closureMode"]').forEach(r => r.addEventListener("change", () => {
+          const partial = form.querySelector('input[name="closureMode"]:checked')?.value === "partial";
+          modeFields.style.display = partial ? "grid" : "none";
+          document.getElementById("closureFrom").required = partial;
+          document.getElementById("closureTo").required = partial;
+        }));
+        form.addEventListener("submit", async e => {
+          e.preventDefault();
+          const partial = form.querySelector('input[name="closureMode"]:checked')?.value === "partial";
+          const start = document.getElementById("closureFrom").value || null;
+          const end = document.getElementById("closureTo").value || null;
+          if (partial && (!start || !end || start >= end)) { this.toast("Please enter a valid time range."); return; }
+          const btn = form.querySelector('button[type="submit"]'); btn.disabled = true;
+          try {
+            const { error } = await SupabaseService.client.rpc("create_parlour_closure", {
+              p_parlour_id: parlourId, p_closure_date: document.getElementById("closureDate").value,
+              p_start_time: partial ? start : null, p_end_time: partial ? end : null,
+              p_reason: document.getElementById("closureReason").value.trim() || null
+            });
+            if (error) throw error;
+            this.toast(copy.done); await this.renderOwnerClosures();
+          } catch (err) { this.toast(err?.message || String(err)); btn.disabled = false; }
+        });
+        try {
+          const { data, error } = await SupabaseService.client.rpc("list_owner_parlour_closures", { p_parlour_id: parlourId });
+          if (error) throw error;
+          this.ownerClosures = Array.isArray(data) ? data : [];
+          const list = document.getElementById("closureList");
+          if (!this.ownerClosures.length) list.innerHTML = `<div class="card">${Utils.esc(copy.empty)}</div>`;
+          else list.innerHTML = this.ownerClosures.map(c => {
+            const full = !c.start_time && !c.end_time;
+            const when = full ? copy.full : `${String(c.start_time).slice(0,5)} – ${String(c.end_time).slice(0,5)}`;
+            return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;"><div><strong>${Utils.esc(c.closure_date)}</strong><div class="text-muted">${Utils.esc(when)}${c.reason ? " · "+Utils.esc(c.reason) : ""}</div></div><button type="button" class="btn btn-outline btn-sm" data-remove-closure="${Utils.esc(c.id)}">${Utils.esc(copy.remove)}</button></div>`;
+          }).join("");
+          list.querySelectorAll("[data-remove-closure]").forEach(btn => btn.addEventListener("click", async () => {
+            btn.disabled = true;
+            try {
+              const { error } = await SupabaseService.client.rpc("deactivate_parlour_closure", { p_parlour_id: parlourId, p_closure_id: btn.dataset.removeClosure });
+              if (error) throw error;
+              this.toast(copy.removed); await this.renderOwnerClosures();
+            } catch (err) { this.toast(err?.message || String(err)); btn.disabled = false; }
+          }));
+        } catch (err) {
+          document.getElementById("closureList").innerHTML = `<div class="card">${Utils.esc(err?.message || String(err))}</div>`;
+        }
       },
 
       /* --------------------------------------------------------
