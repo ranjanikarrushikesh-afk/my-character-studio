@@ -10925,7 +10925,7 @@
         }
         const parlour = this.customerCatalog.parlour || {};
         const catalogServices = Array.isArray(this.customerCatalog.services)
-          ? this.customerCatalog.services.filter(s => s && s.active !== false && s.price !== null && s.price !== undefined && Number.isFinite(Number(s.price)) && Number(s.price) >= 0)
+          ? this.customerCatalog.services.filter(s => s && s.active !== false && s.price !== null && s.price !== undefined && String(s.price).trim() !== "" && Number.isFinite(Number(s.price)) && Number(s.price) >= 0)
           : [];
         const minDateISO = this.getCustomerMinBookingDateISO();
         const todayISO = minDateISO || this.getIndiaNowParts().date;
