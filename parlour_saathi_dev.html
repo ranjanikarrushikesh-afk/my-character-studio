@@ -8506,7 +8506,7 @@
       enterAuthenticatedApp(targetNav = null) {
         const isCust = this.isCustomerMode();
         const isManager = !isCust && String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
-        if (!isCust && (!SupabaseService.session || !SupabaseService.activeParlourId || !SupabaseService.capabilities?.hasOwner)) {
+        if (!isCust && (!SupabaseService.session || !SupabaseService.activeParlourId || !SupabaseService.capabilities?.hasParlourAccess)) {
           this.showAuthScreen(this.t("supaNoMemberErr"), false, false);
           return;
         }
@@ -8670,9 +8670,9 @@
               const preferCustomer = lastMode === "customer" && caps.hasCustomer;
               if (preferCustomer) {
                 btns.push(`<button type="button" class="btn btn-primary btn-full" id="authContinueCustomerBtn">${Utils.esc(this.t("continueAsCustomer"))}</button>`);
-                if (caps.hasOwner) {
-                  btns.push(`<button type="button" class="btn btn-secondary btn-full" id="authSwitchOwnerBtn">${Utils.esc(this.t("switchToOwnerMode"))}</button>`);
-                }
+                if (caps.hasOwner) btns.push(`<button type="button" class="btn btn-secondary btn-full" id="authSwitchOwnerBtn">${Utils.esc(this.t("switchToOwnerMode"))}</button>`);
+                if (caps.hasManager) btns.push(`<button type="button" class="btn btn-secondary btn-full" id="authContinueManagerBtn">${Utils.esc(this.t("continueAsManager"))}</button>`);
+              }
               } else if (caps.hasOwner) {
                 btns.push(`<button type="button" class="btn btn-primary btn-full" id="authContinueOwnerBtn">${Utils.esc(this.t("continueAsOwner"))}</button>`);
                 if (caps.hasManager) btns.push(`<button type="button" class="btn btn-secondary btn-full" id="authContinueManagerBtn">${Utils.esc(this.t("continueAsManager"))}</button>`);
@@ -9509,7 +9509,7 @@
           this.renderCustomerProfile();
           return;
         }
-        if (!SupabaseService.session || !SupabaseService.activeParlourId || !SupabaseService.capabilities?.hasOwner) {
+        if (!SupabaseService.session || !SupabaseService.activeParlourId || !SupabaseService.capabilities?.hasParlourAccess) {
           this.showAuthScreen(this.t("supaNoMemberErr"), false, false);
           return;
         }
@@ -9557,7 +9557,7 @@
         }
         const branchSwitcher = document.getElementById("branchSwitcher");
         if (branchSwitcher) {
-          const branches = Array.isArray(SupabaseService.capabilities?.ownerBranches) ? SupabaseService.capabilities.ownerBranches : [];
+          const branches = Array.isArray(SupabaseService.capabilities?.workspaceBranches) ? SupabaseService.capabilities.workspaceBranches : [];
           const showSwitcher = !isCust && branches.length > 1;
           branchSwitcher.style.display = showSwitcher ? "inline-flex" : "none";
           const activeBranch = branches.find(branch => branch.parlour_id === SupabaseService.activeParlourId) || branches[0];
