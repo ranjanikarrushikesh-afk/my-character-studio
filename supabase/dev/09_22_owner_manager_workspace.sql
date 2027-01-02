@@ -239,7 +239,7 @@ begin
       from public.customers c where c.parlour_id=p_parlour_id
     ),'[]'::jsonb),
     'appointments',coalesce((
-      select jsonb_agg(to_jsonb(a) - 'customer_user_id' order by a.appointment_date desc,a.start_time)
+      select jsonb_agg(to_jsonb(a) - 'customer_user_id' - 'notes' order by a.appointment_date desc,a.start_time)
       from public.appointments a where a.parlour_id=p_parlour_id
     ),'[]'::jsonb),
     'appointmentServices',coalesce((
@@ -276,6 +276,9 @@ begin
   end if;
   if position('array[''manager'']' in lower(v_manager_def))=0 then
     raise exception 'Migration 22 verification failed: Manager RPC does not enforce branch Manager membership.';
+  end if;
+  if position('- ''customer_user_id'' - ''notes''' in lower(v_manager_def))=0 then
+    raise exception 'Migration 22 verification failed: Manager appointment payload must exclude customer_user_id and private notes.';
   end if;
   select count(*) into v_bad
   from pg_proc p
