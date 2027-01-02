@@ -2952,6 +2952,7 @@
         estRevenueStat: "Today's Est. Revenue",
         addCustomerQuick: "Add Customer",
         manageServicesQuick: "Services",
+        blockOnlineSlotsQuick: "Block online slots",
         statusPending: "Pending",
         reschedule: "Reschedule",
         details: "Details",
@@ -3406,6 +3407,7 @@
         estRevenueStat: "आजची अंदाजित कमाई",
         addCustomerQuick: "ग्राहक जोडा",
         manageServicesQuick: "सेवा",
+        blockOnlineSlotsQuick: "ऑनलाइन वेळ ब्लॉक करा",
         statusPending: "प्रलंबित",
         reschedule: "वेळ बदला",
         details: "तपशील",
@@ -3860,6 +3862,7 @@
         estRevenueStat: "आज की अनुमानित कमाई",
         addCustomerQuick: "ग्राहक जोड़ें",
         manageServicesQuick: "सेवाएं",
+        blockOnlineSlotsQuick: "ऑनलाइन समय ब्लॉक करें",
         statusPending: "लंबित",
         reschedule: "समय बदलें",
         details: "विवरण",
@@ -10566,6 +10569,10 @@
             <span class="quick-btn-icon">${Icons.calendar}</span>
             <span class="quick-btn-label">${Utils.esc(this.t("todaysBookings"))}</span>
           </button>
+          <button type="button" class="quick-btn" data-qa="busy">
+            <span class="quick-btn-icon">${Icons.calendar}</span>
+            <span class="quick-btn-label">${Utils.esc(this.t("blockOnlineSlotsQuick"))}</span>
+          </button>
         `;
         qa.querySelectorAll("[data-qa]").forEach(btn => {
           btn.addEventListener("click", () => {
@@ -10574,6 +10581,7 @@
             if (action === "add_cust") this.openCustomerModal();
             if (action === "today") { this.bookingFilter = "today"; this.switchNav("bookings"); }
             if (action === "services") { this.switchNav("parlour"); this.switchParlourSub("services"); }
+            if (action === "busy") { this.switchNav("parlour"); this.switchParlourSub("closures"); }
           });
         });
 
