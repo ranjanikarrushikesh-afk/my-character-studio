@@ -80,3 +80,12 @@ The following is the latest user-confirmed state and supersedes contradictory hi
 - Production remains untouched.
 
 The branch now tracks the recovered SQL source files, but this does not prove a complete clean-room installation path. The current marketplace RPCs `list_public_parlours_v2`, `get_public_parlour_catalog`, and `get_public_busy_slots` are defined in Migration 01; `create_customer_booking` originates in Migration 04 and is patched by later migrations 10, 18 and 26. The current live Dev definitions remain the authority for deployed behavior.
+
+
+## Migration 27 — dated parlour closures (DRAFT, NOT EXECUTED)
+
+- `27_parlour_dated_closures_DRAFT_NOT_EXECUTED.sql` is a proposed additive design for one-off full-day and partial-day closures.
+- `27_read_only_closure_preflight.sql` is a read-only diagnostic to run in Dev before reviewing/approving the draft.
+- The draft creates a parlour-scoped closure table with RLS enabled and no browser table grants/policies; adds Owner/organization Owner/Admin RPCs to create, list and deactivate closures; exposes closure intervals through the existing public busy-slot RPC; and uses an appointment trigger as the final booking guard.
+- Existing pending/confirmed appointments are not modified. Creating a closure that overlaps an existing pending/confirmed appointment is rejected. Appointment writes and closure creation serialize on the parent parlour row to reduce race conditions.
+- The draft is **not approved for execution yet**. Review its SQL against the read-only preflight output and validate the exact role-helper semantics, project identity, default privileges, and trigger interactions first. Do not run it in Production or run any migration bundle.
