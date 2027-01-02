@@ -9437,6 +9437,7 @@
       },
 
       switchParlourSub(sub) {
+        if (!["services", "whatsapp", "settings"].includes(sub)) sub = "services";
         const isManager = String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
         if (isManager && sub !== "services") sub = "services";
         this.activeParlourSub = sub;
