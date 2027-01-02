@@ -6144,6 +6144,16 @@
         if (rawSvcs.length === 0) {
           throw new Error("At least one active service must be selected.");
         }
+        const hasUnlistedPrice = rawSvcs.some(item => {
+          const catMatch = servicesCatalog.find(sv =>
+            sv.supabaseId === item.id || sv.id === item.id || sv.name === item.name
+          );
+          const price = item.price ?? catMatch?.price;
+          return price == null || !Number.isFinite(Number(price));
+        });
+        if (hasUnlistedPrice) {
+          throw new Error("One or more selected services do not have a listed price. Contact the parlour to confirm the price before booking.");
+        }
         const serviceIds = rawSvcs.map(item => {
           const catMatch = servicesCatalog.find(sv =>
             sv.supabaseId === item.id || sv.id === item.id || sv.name === item.name
