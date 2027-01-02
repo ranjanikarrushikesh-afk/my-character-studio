@@ -2,7 +2,7 @@
 
 **Scope:** `Parlour-Saathi-Dev` only. Never run these files against Production (`Parlour-Saathi`).
 
-## Verified execution state (2026-12-31)
+## Historical execution snapshot (2026-12-31; newer verified state is recorded below)
 
 - `01_safe_read_rpc_foundation.sql` — executed.
 - `02_review_security_rpc.sql` — executed.
@@ -11,7 +11,7 @@
 - `05_owner_booking_rpc.sql` — executed.
 - Migration 06 — executed as the three authoritative files `06a`, `06b`, and `06c`.
 - `07_parlour_logo_storage.sql` — executed.
-- `09_restrict_receptionist_dashboard_data.sql` — prepared, **NOT executed**. It removes receptionist access to the full owner dashboard payload until a restricted receptionist view exists.
+- Migration 09 was subsequently executed in Dev on 2027-01-02 as part of `09_22_owner_manager_workspace.sql`; see the current state reconciliation below.
 - `10_customer_booking_slot_policy.sql` — executed in Dev. It enforces configured manual slots, disabled auto-generation, and the configured generated-slot interval inside the trusted customer booking RPC; frontend-only filtering is not relied on.
 
 - Migration 09 preflight also verifies the branch-role and organization-role authorization helper functions exist.
@@ -25,10 +25,10 @@
 
 ## Important migration notes
 
-- `18_registered_customer_booking_enforcement.sql` — prepared, **NOT executed**. Replaces the customer booking RPC so it requires a row in `customer_accounts` for `auth.uid()` and derives the booking name/phone from that registered account (not caller-supplied RPC arguments). It preserves the existing RPC signature and authenticated-only grant model; it does not change table rows, RLS policies, table grants, Storage, or existing bookings. Apply only to `Parlour-Saathi-Dev`, after confirming Migration 17 is present. Customer1 is registered; Customer2 remains unregistered and should be denied at the database boundary.
+- `18_registered_customer_booking_enforcement.sql` — subsequently executed and verified in Dev on 2027-01-02; it requires a registered `customer_accounts` row and derives booking identity from that account. Customer1 is registered; Customer2 remains unregistered and should be denied at the database boundary.
 
-- `19_registered_customer_history_review_enforcement.sql` — prepared, **NOT executed**. Depends on Migration 17 and protects Customer booking history, cancellation and review submission by requiring a registered `customer_accounts` row for `auth.uid()`. It preserves appointment ownership, cancellation eligibility, completed-appointment review eligibility and pending moderation. No existing rows, table grants, RLS policies or Storage objects are changed.
-- `21_optional_booking_cancellation_reason.sql` — prepared, **NOT executed**. Depends on Migration 17 being applied first (already executed in Dev). It is compatible with later Migrations 18 and 19; those later migrations must not overwrite the two-argument cancellation RPC. Adds nullable `appointments.cancellation_reason` (max 500 chars), preserves registered-customer ownership and future-booking eligibility checks, and adds a branch-scoped owner/manager/receptionist cancellation RPC. The reason is optional; supported values are localized UI labels, with optional free text for “Other”. Do not deploy the updated cancellation UI to Preview until this migration has been executed and verified in Dev.
+- `19_registered_customer_history_review_enforcement.sql` — subsequently executed and verified in Dev on 2027-01-02; registered-customer history, cancellation and review protections are active.
+- `21_optional_booking_cancellation_reason.sql` — subsequently executed successfully in Dev on 2027-01-02 (user-confirmed).
 
 
 - `06_owner_operations_rpc.sql` is superseded and intentionally a no-op. Do not execute the old monolithic bundle. Use only `06a_owner_profile_settings_dashboard.sql`, `06b_owner_services_customers.sql`, and `06c_owner_publishing_permissions.sql`.
@@ -57,8 +57,26 @@ The status notes above include historical snapshots and are not a reliable state
 - The latest live RPC audit confirms `list_public_parlours_v2`, `get_public_parlour_catalog`, `get_public_busy_slots`, and `create_customer_booking` exist with the expected grants and definitions.
 - The latest live constraint audit confirms `appointments_no_overlapping_bookings` exists and applies to pending/confirmed appointments.
 
-**Source drift:** this branch currently tracks migration SQL only through 21; exact source artifacts for 23A/23B/25/26 are absent from this directory. Recover the authoritative original files from their source branch/history and commit them here before treating this branch as a reproducible database migration record. Do not recreate or replay them from memory or inferred SQL.
+**Source reconciliation completed in GitHub on 2027-01-02:** exact source artifacts for `09_22_owner_manager_workspace.sql`, migrations 22, 23A/23B, the retired 23 stub, held migration 24, and migrations 25/26 have been restored to this branch from `parlour-saathi-service-discovery`. This restores source history only; it does not execute any SQL. The authoritative files are retained as historical source, including held/retired files; never batch-run this directory.
 
 **Current holds remain:** Migration 08 is not executed; Migration 09 is prepared but not executed; Migration 24 is held; Migration 21 remains prepared/not executed unless a newer live verification explicitly supersedes that status. Do not run any held migration based only on this note.
 
 See `docs/PARLOUR_SAATHI_MARKETPLACE_BACKEND_AUDIT_2027-01-02.md` for the complete marketplace/backend gap audit. No SQL was run and no database was changed while preparing this reconciliation.
+
+
+## Corrected current Dev execution state (2027-01-02)
+
+The following is the latest user-confirmed state and supersedes contradictory historical notes above:
+
+- Migration 09 + 22 — executed in Dev on 2027-01-02 through the combined `09_22_owner_manager_workspace.sql` script.
+- Migrations 17, 18 and 19 — executed and verified in Dev.
+- Migration 21 — executed successfully in Dev.
+- Migrations 23A and 23B — executed in Dev.
+- Migration 25 — executed and verified in Dev. It creates `search_public_parlour_services(text, integer, integer)`; it is separate from the three public listing/catalog/availability RPCs already defined in `01_safe_read_rpc_foundation.sql`.
+- Migration 26 — executed and verified in Dev. The latest live function definition confirms the NULL listed-price guard is present while registered-customer and slot-policy checks remain.
+- Migration 24 — HOLD; do not execute. Manager/Staff workspace is excluded from current UI scope.
+- Migration 08 — NOT executed; remains held pending the documented browser regression and negative authorization tests.
+- Migration 10 — reported executed in Dev; continue to verify its live function and slot-parser policy before relying on migration-state metadata.
+- Production remains untouched.
+
+The branch now tracks the recovered SQL source files, but this does not prove a complete clean-room installation path. The current marketplace RPCs `list_public_parlours_v2`, `get_public_parlour_catalog`, and `get_public_busy_slots` are defined in Migration 01; `create_customer_booking` originates in Migration 04 and is patched by later migrations 10, 18 and 26. The current live Dev definitions remain the authority for deployed behavior.
