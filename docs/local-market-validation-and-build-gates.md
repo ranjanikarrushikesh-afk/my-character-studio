@@ -156,6 +156,68 @@ Public search surfaced beauty-parlour listings in the Pimpri-Chinchwad region, i
 - Meta WhatsApp Business Policy: https://whatsappbusiness.com/policy/
 - Meta WhatsApp Business Platform: https://developers.facebook.com/docs/whatsapp/
 
+
+## 12. Expanded desk research — India pricing and Pune listing sample (2 January 2027)
+
+### Published competitor pricing (check again before commercial decisions)
+
+| Product | Publicly displayed price / model | What the public page says is included | Implication |
+|---|---|---|---|
+| Zylu | Lite ₹799 monthly / ₹625 monthly equivalent billed annually; Standard ₹2,499 monthly / ₹1,999 annual equivalent; GST extra | Lite: booking site, client records, billing, 4 staff and 300 bookings/month. Standard adds unlimited bookings, reminders/marketing, loyalty, memberships and WhatsApp API subscription. | A low-cost Indian salon product already targets smaller operators. |
+| Glova | Starter ₹449/month (₹5,389 yearly); Pro ₹899/month (₹10,789 yearly); Business ₹1,799/month (₹21,589 yearly) | Starter lists booking, client records and 300 WhatsApp messages/month; higher tiers include WhatsApp booking and multi-location options. | “Affordable + WhatsApp + booking” is not a defensible unique position. |
+| Invoay | Start ₹8,089/year + GST (about ₹674/month); Grow ₹16,189/year + GST (about ₹1,349/month); Expand ₹26,989/year + GST (about ₹2,249/month/branch). Wabixo AI WhatsApp add-on from ₹7,670/year + GST. | Start includes billing/client/stock; Grow adds appointments/calendar, memberships and WhatsApp reminders; Expand adds online booking/loyalty and branches. | Bundled total cost and which tier includes online booking must be explained transparently. |
+| DINGG | Demo-led annual subscription; no fixed public price on India page | Vendor states 5,000+ outlets across 300+ Indian cities; bookings, billing, WhatsApp AI, CRM, memberships, stock and reporting. | A strong Pune-based competitor with local sales/support presence. |
+| Fresha | Current pricing page shows Independent/Team plans and marketplace fee rules; regional terms apply. Its help page says the new-client fee currently applies only in listed countries, not India. | Marketplace discovery, online booking, availability and business tools. | Do not claim Fresha charges a marketplace new-client fee in India based on its global headline rate; current help page excludes India. |
+
+**Pricing note:** Annual monthly-equivalents are not monthly cancellable prices. Taxes, message credits, payment gateway charges, onboarding and limits vary. Compare the full first-year cash outlay and the exact workflow, not just the headline monthly equivalent.
+
+Official pricing / product sources:
+- Zylu: https://zylu.co/pricing/
+- Glova: https://glova.app/business
+- Invoay: https://invoay.com/salon-software-india/
+- DINGG India: https://dingg.app/in
+- Fresha pricing: https://www.fresha.com/pricing
+- Fresha country-specific marketplace fee eligibility: https://www.fresha.com/help-center/knowledge-base/billing-and-fees/101357-about-the-marketplace-new-client-fee
+- DINGG WhatsApp product: https://dingg.app/in/features/whatsapp-for-salons
+
+### Pune / PCMC public-listing sample
+
+A structured public business search surfaced multiple businesses across Wakad, Pimple Saudagar, Pimpri Colony and Kothrud. This confirms there is a visible local salon ecosystem to map; it does **not** prove any business is an independent small parlour, is unhappy with its current tools, or is willing to join a new marketplace.
+
+| Locality | Publicly listed example | Public listing signal (search snapshot) |
+|---|---|---|
+| Wakad | B Tanish Salon (Women Only) | Business listing found; no review count returned in this result. |
+| Wakad | 24K Springs Salon | 4.8 rating; 675 reviews. |
+| Wakad | Tanaya Hair & Beauty Salon | 4.7 rating; 496 reviews. |
+| Wakad | LookWell Salon | 4.9 rating; 585 reviews. |
+| Wakad | Biilza Unisex Salon | 4.9 rating; 546 reviews. |
+| Pimple Saudagar | Dezire Unisex Salon | 4.7 rating; 604 reviews. |
+| Pimple Saudagar | The Kashid's Unisex Salon | 4.8 rating; 610 reviews. |
+| Pimple Saudagar | Lakme Salon | 4.5 rating; 1,054 reviews. |
+| Pimpri Colony | K Beauty Lounge & Academy | 4.9 rating; 750 reviews. |
+| Kothrud | Apple Unisex Salon | 4.8 rating; 4,547 reviews. |
+| Kothrud | Atmos Unisex Salon | 4.9 rating; 1,925 reviews. |
+| Kothrud | Dreams Beauty Parlour | 4.9 rating; 405 reviews. |
+| Kothrud | Magic Touch Ladies Beauty Salon | 4.9 rating; 422 reviews. |
+
+Ratings and review counts are platform snapshots, not independently audited quality measures; they can change. The search sample skews toward visible and reviewed businesses, so it likely under-represents the smallest lane-level parlours that may be our intended segment. Do not scrape or republish personal reviewer details. A separate local field-research sample should distinguish chain/franchise, established independent salon, and small owner-operated parlour before choosing a pilot cluster.
+
+### What this changes in the strategy
+
+1. **Do not compete on low price alone.** Competitors already publish entry prices around ₹449–₹799/month, with annual billing and feature/usage limits.
+2. **Do not compete on “WhatsApp AI” alone.** DINGG, Invoay/Wabixo, Glova and Zylu already market WhatsApp booking or automation.
+3. **Do not compete on generic marketplace listings alone.** Fresha and other Indian providers already offer discovery/listing and booking.
+4. **Potential wedge remains local network liquidity:** make a small set of participating independent parlours genuinely bookable with accurate shared discovery and consent-based alternatives, rather than merely listing hundreds of businesses with stale details.
+5. **Onboarding may be the differentiator:** assisted catalogue setup, simple owner controls, no complicated staff/stock/billing modules at first, and a clear way for an owner to pause availability or stop receiving requests.
+6. **Trust and availability are product features:** show “last confirmed” or “request pending” accurately; never show a slot as guaranteed unless the server has reserved it.
+7. **A first pilot should not begin with high-review chains.** Map and classify smaller owner-operated businesses separately; public listing data alone cannot identify them reliably.
+
+### Public WhatsApp rules that affect implementation
+
+Use the official WhatsApp Business Platform or an approved provider. Capture clear opt-in by message category, retain consent evidence, make opt-out simple and effective, and avoid sending unsolicited promotions. WhatsApp's policy says people should expect the messages they receive and businesses should clearly explain opt-in and opt-out. Message pricing and templates must be included in the product's cost and UX design.
+- Policy: https://whatsappbusiness.com/policy/
+- Platform docs: https://developers.facebook.com/docs/whatsapp/
+
 ## 11. Final product decision
 
 Parlour Saathi should earn the right to build advanced features by proving one small local workflow first:
