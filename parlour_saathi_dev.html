@@ -9774,7 +9774,7 @@
                 <div class="parlour-market-name">${Utils.esc(p.name || "Parlour")}</div>
                 ${areaCity ? `<div class="parlour-loc-meta fw-600">${Utils.esc(areaCity)}${p.pincode ? ` • ${Utils.esc(p.pincode)}` : ""}</div>` : ""}
                 ${addrLine ? `<div class="parlour-market-addr">${Utils.esc(addrLine)}</div>` : ""}
-                ${Array.isArray(p.matchedServices) && p.matchedServices.length ? `<div class="small mt-1" style="line-height:1.45;">${p.matchedServices.slice(0,3).map(service => `<div><span class="fw-600">${Utils.esc(service.name)}</span> · ₹${Utils.money(service.price)} · ${Number(service.duration) || 30} min</div>`).join("")}${p.matchedServices.length > 3 ? `<div class="muted">+${p.matchedServices.length - 3} more matching services</div>` : ""}</div>` : ""}
+                ${Array.isArray(p.matchedServices) && p.matchedServices.length ? `<div class="small mt-1" style="line-height:1.45;">${p.matchedServices.slice(0,3).map(service => `<div><span class="fw-600">${Utils.esc(service.name)}</span> · ${Utils.formatINR(service.price)} · ${Number(service.duration) || 30} min</div>`).join("")}${p.matchedServices.length > 3 ? `<div class="muted">+${p.matchedServices.length - 3} more matching services</div>` : ""}</div>` : ""}
                 <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;">${distPill}${ratingPill}</div>
               </div>
             </div>
@@ -10137,7 +10137,7 @@
         const titleEl = document.getElementById("custSearchTitle");
         if (titleEl) titleEl.textContent = this.t("custSearchTitle");
         const inp = document.getElementById("custSearchInput");
-        if (inp) inp.placeholder = this.t("locSearchPlaceholder");
+        if (inp) inp.placeholder = "Search a service (e.g. Facial, Waxing, Hair Spa)...";
         const searchBtn = document.getElementById("custSearchBtn");
         if (searchBtn) searchBtn.textContent = this.t("custSearchBtn");
         const clearBtn = document.getElementById("custSearchClearBtn");
