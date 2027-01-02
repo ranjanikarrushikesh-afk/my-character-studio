@@ -32,6 +32,10 @@ begin
   if v_oid is null then
     raise exception 'Preflight failed: expected customer booking RPC is missing.';
   end if;
+  if to_regclass('public.customer_accounts') is null
+     or to_regprocedure('public.try_parse_booking_slot(text)') is null then
+    raise exception 'Preflight failed: registered Customer registry or trusted slot parser is missing.';
+  end if;
   if not exists (
     select 1 from pg_proc p
     join pg_roles r on r.oid = p.proowner
