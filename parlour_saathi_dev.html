@@ -3173,6 +3173,14 @@
         navCustSearch: "Discover",
         navCustBookings: "My Bookings",
         navCustProfile: "Profile",
+        custFavouritesTitle: "Saved Parlours",
+        custFavouritesLoading: "Loading saved parlours…",
+        custFavouritesEmpty: "You haven't saved any parlours yet. Tap the heart on a parlour to save it.",
+        custSaveFavourite: "Save parlour",
+        custRemoveFavourite: "Remove saved parlour",
+        custFavouriteSignIn: "Please sign in as a Customer to save parlours.",
+        custFavouriteSaved: "Parlour saved to your favourites.",
+        custFavouriteRemoved: "Parlour removed from your favourites."
         custTagline: "Discover & Book Trusted Parlours",
         custExploreTitle: "Explore Parlours",
         custExploreSub: "Discover published beauty parlours, view services, and book your slot.",
@@ -3638,6 +3646,14 @@
         navCustSearch: "शोधा",
         navCustBookings: "माझी बुकिंग्स",
         navCustProfile: "प्रोफाइल",
+        custFavouritesTitle: "जतन केलेले पार्लर",
+        custFavouritesLoading: "जतन केलेले पार्लर लोड होत आहेत…",
+        custFavouritesEmpty: "अजून पार्लर जतन केलेले नाहीत. पार्लरवरील हार्ट दाबून जतन करा.",
+        custSaveFavourite: "पार्लर जतन करा",
+        custRemoveFavourite: "जतन केलेले पार्लर काढा",
+        custFavouriteSignIn: "पार्लर जतन करण्यासाठी Customer म्हणून लॉगिन करा.",
+        custFavouriteSaved: "पार्लर आवडीमध्ये जतन केले.",
+        custFavouriteRemoved: "पार्लर आवडीमधून काढले."
         custTagline: "विश्वासार्ह पार्लर शोधा आणि बुक करा",
         custExploreTitle: "पार्लर पहा",
         custExploreSub: "प्रसिद्ध ब्युटी पार्लर पहा, सेवा तपासा आणि वेळ बुक करा.",
@@ -4103,6 +4119,14 @@
         navCustSearch: "खोजें",
         navCustBookings: "मेरी बुकिंग",
         navCustProfile: "प्रोफ़ाइल",
+        custFavouritesTitle: "पसंदीदा पार्लर",
+        custFavouritesLoading: "पसंदीदा पार्लर लोड हो रहे हैं…",
+        custFavouritesEmpty: "आपने अभी कोई पार्लर सेव नहीं किया है। सेव करने के लिए हार्ट दबाएं।",
+        custSaveFavourite: "पार्लर सेव करें",
+        custRemoveFavourite: "सेव किया पार्लर हटाएं",
+        custFavouriteSignIn: "पार्लर सेव करने के लिए Customer के रूप में साइन इन करें।",
+        custFavouriteSaved: "पार्लर पसंदीदा में सेव हो गया।",
+        custFavouriteRemoved: "पार्लर पसंदीदा से हटा दिया गया।"
         custTagline: "भरोसेमंद पार्लर खोजें और बुक करें",
         custExploreTitle: "पार्लर देखें",
         custExploreSub: "प्रकाशित ब्यूटी पार्लर देखें, सेवाएं जानें और स्लॉट बुक करें।",
@@ -6227,6 +6251,28 @@
         return data;
       },
 
+      // CUSTOMER FAVOURITES: authenticated-only RPCs; never read/write the table directly.
+      async listMyCustomerFavourites() {
+        if (!this.client || !this.session || this.userRole !== "customer") throw new Error("Please sign in as a customer to view saved parlours.");
+        const { data, error } = await this.client.rpc("list_my_customer_favourites");
+        if (error) throw new Error("list_my_customer_favourites: " + error.message);
+        return Array.isArray(data) ? data : [];
+      },
+      async addCustomerFavourite(parlourId) {
+        if (!this.client || !this.session || this.userRole !== "customer") throw new Error("Please sign in as a customer to save a parlour.");
+        if (!this.isUuid(parlourId)) throw new Error("Invalid parlour ID.");
+        const { data, error } = await this.client.rpc("add_customer_favourite", { p_parlour_id: parlourId });
+        if (error) throw new Error("add_customer_favourite: " + error.message);
+        return data;
+      },
+      async removeCustomerFavourite(parlourId) {
+        if (!this.client || !this.session || this.userRole !== "customer") throw new Error("Please sign in as a customer to remove a saved parlour.");
+        if (!this.isUuid(parlourId)) throw new Error("Invalid parlour ID.");
+        const { data, error } = await this.client.rpc("remove_customer_favourite", { p_parlour_id: parlourId });
+        if (error) throw new Error("remove_customer_favourite: " + error.message);
+        return data;
+      },
+
       // CUSTOMER DISCOVERY v2: list published parlours with location fields (never direct SELECT on parlours)
       async listPublicParlours(search = "", limit = 50, offset = 0) {
         if (!this.client) throw new Error("Supabase is not connected.");
@@ -6571,6 +6617,11 @@
       customerSearch: "",
       serviceCategory: "All",
       customerParlours: [],
+      customerFavouriteIds: [],
+      customerFavourites: [],
+      customerFavouritesLoaded: false,
+      customerFavouritesLoading: false,
+      customerFavouriteBusyIds: {},
       customerParloursLoaded: false,
       customerParloursLoading: false,
       customerParloursError: "",
@@ -6653,6 +6704,11 @@
         this.customerParloursLoading = false;
         this.customerParloursError = "";
         this.customerCatalog = null;
+        this.customerFavouriteIds = [];
+        this.customerFavourites = [];
+        this.customerFavouritesLoaded = false;
+        this.customerFavouritesLoading = false;
+        this.customerFavouriteBusyIds = {};
         this.customerBusySlotsByDate = {};
         this.customerAppointments = [];
         this.customerAppointmentsLoaded = false;
@@ -9896,7 +9952,10 @@
             <div class="parlour-market-top">
               <div class="parlour-market-icon">${Icons.store}</div>
               <div style="min-width:0;flex:1;">
-                <div class="parlour-market-name">${Utils.esc(p.name || "Parlour")}</div>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <div class="parlour-market-name" style="flex:1;min-width:0;">${Utils.esc(p.name || "Parlour")}</div>
+                  <button type="button" class="btn btn-outline btn-sm" style="min-width:44px;min-height:44px;padding:8px;" data-cust-favourite="${Utils.esc(p.id)}" aria-label="${Utils.esc(this.t(this.customerFavouriteIds.includes(p.id) ? "custRemoveFavourite" : "custSaveFavourite"))}" aria-pressed="${this.customerFavouriteIds.includes(p.id) ? "true" : "false"}">${this.customerFavouriteIds.includes(p.id) ? "♥" : "♡"}</button>
+                </div>
                 ${areaCity ? `<div class="parlour-loc-meta fw-600">${Utils.esc(areaCity)}${p.pincode ? ` • ${Utils.esc(p.pincode)}` : ""}</div>` : ""}
                 ${addrLine ? `<div class="parlour-market-addr">${Utils.esc(addrLine)}</div>` : ""}
                 ${Array.isArray(p.matchedServices) && p.matchedServices.length ? `<div class="small mt-1" style="line-height:1.45;">${p.matchedServices.slice(0,3).map(service => `<div><span class="fw-600">${Utils.esc(service.name)}</span> · ${(service.price == null ? Utils.esc(this.t("custSearchPriceNotListed")) : Utils.formatINR(service.price))} · ${Number(service.duration) || 30} min</div>`).join("")}${p.matchedServices.length > 3 ? `<div class="muted">+${p.matchedServices.length - 3} more matching services</div>` : ""}</div>` : ""}
@@ -9915,6 +9974,16 @@
 
       bindCustomerMarketCardEvents(container) {
         if (!container) return;
+        container.querySelectorAll("[data-cust-favourite]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const pid = btn.dataset.custFavourite;
+            if (!this.isCustomerAuthenticated()) {
+              this.openCustomerSignIn(this.t("custFavouriteSignIn"));
+              return;
+            }
+            await this.toggleCustomerFavourite(pid);
+          });
+        });
         container.querySelectorAll("[data-cust-view-parlour]").forEach(btn => {
           btn.addEventListener("click", async () => {
             const pid = btn.dataset.custViewParlour;
@@ -9931,6 +10000,101 @@
             this.openCustomerBookingModal();
           });
         });
+      },
+
+      async toggleCustomerFavourite(parlourId) {
+        if (!this.isCustomerAuthenticated()) {
+          this.openCustomerSignIn(this.t("custFavouriteSignIn"));
+          return;
+        }
+        if (this.customerFavouriteBusyIds[parlourId]) return;
+        this.customerFavouriteBusyIds[parlourId] = true;
+        const wasSaved = this.customerFavouriteIds.includes(parlourId);
+        try {
+          if (wasSaved) {
+            await SupabaseService.removeCustomerFavourite(parlourId);
+            this.customerFavouriteIds = this.customerFavouriteIds.filter(id => id !== parlourId);
+            this.customerFavourites = this.customerFavourites.filter(item => item.id !== parlourId);
+          } else {
+            await SupabaseService.addCustomerFavourite(parlourId);
+            this.customerFavouriteIds = [...new Set([...this.customerFavouriteIds, parlourId])];
+          }
+          this.customerFavouritesLoaded = false;
+          this.toast(this.t(wasSaved ? "custFavouriteRemoved" : "custFavouriteSaved"));
+          if (this.activeNav === "cust-profile") await this.refreshCustomerFavourites();
+        } catch (err) {
+          this.toast(err?.message || String(err));
+        } finally {
+          delete this.customerFavouriteBusyIds[parlourId];
+          if (this.isCustomerMode()) {
+            this.renderCustomerExplore();
+            this.renderCustomerSearch();
+            if (this.activeNav === "cust-profile") this.renderCustomerProfile();
+          }
+        }
+      },
+
+      async refreshCustomerFavourites() {
+        if (!this.isCustomerAuthenticated()) {
+          this.customerFavourites = [];
+          this.customerFavouriteIds = [];
+          this.customerFavouritesLoaded = true;
+          this.renderCustomerFavouritesSection();
+          return;
+        }
+        if (this.customerFavouritesLoading) return;
+        this.customerFavouritesLoading = true;
+        this.renderCustomerFavouritesSection();
+        try {
+          const rows = await SupabaseService.listMyCustomerFavourites();
+          this.customerFavourites = rows;
+          this.customerFavouriteIds = rows.map(row => row.id).filter(id => SupabaseService.isUuid(id));
+          this.customerFavouritesLoaded = true;
+        } catch (err) {
+          this.customerFavouritesLoaded = false;
+          const box = document.getElementById("custFavouritesList");
+          if (box) box.innerHTML = `<div class="small" style="color:var(--danger);">${Utils.esc(err?.message || String(err))}</div><button type="button" class="btn btn-outline btn-sm mt-2" id="custFavouritesRetry">${Utils.esc(this.t("retry"))}</button>`;
+          document.getElementById("custFavouritesRetry")?.addEventListener("click", () => this.refreshCustomerFavourites());
+          return;
+        } finally {
+          this.customerFavouritesLoading = false;
+        }
+        this.renderCustomerFavouritesSection();
+        this.renderCustomerExplore();
+        this.renderCustomerSearch();
+      },
+
+      renderCustomerFavouritesSection() {
+        const box = document.getElementById("custFavouritesList");
+        if (!box) return;
+        if (this.customerFavouritesLoading) {
+          box.innerHTML = `<div class="small muted">${Utils.esc(this.t("custFavouritesLoading"))}</div>`;
+          return;
+        }
+        if (!this.customerFavouritesLoaded) {
+          box.innerHTML = `<button type="button" class="btn btn-outline btn-sm" id="custFavouritesRetry">${Utils.esc(this.t("retry"))}</button>`;
+          document.getElementById("custFavouritesRetry")?.addEventListener("click", () => this.refreshCustomerFavourites());
+          return;
+        }
+        if (!this.customerFavourites.length) {
+          box.innerHTML = `<div class="small muted">${Utils.esc(this.t("custFavouritesEmpty"))}</div>`;
+          return;
+        }
+        box.innerHTML = this.customerFavourites.map(item => {
+          const area = LocationService.formatAreaCity(item);
+          return `<div class="flex-between" style="gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+            <button type="button" class="btn btn-outline btn-sm" style="flex:1;text-align:left;min-height:44px;" data-cust-fav-open="${Utils.esc(item.id)}">
+              <strong>${Utils.esc(item.name || "Parlour")}</strong>${area ? `<span class="small muted" style="display:block;">${Utils.esc(area)}</span>` : ""}
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" style="min-width:44px;min-height:44px;" data-cust-fav-remove="${Utils.esc(item.id)}" aria-label="${Utils.esc(this.t("custRemoveFavourite"))}">♥</button>
+          </div>`;
+        }).join("");
+        box.querySelectorAll("[data-cust-fav-open]").forEach(btn => btn.addEventListener("click", async () => {
+          const id = btn.dataset.custFavOpen;
+          const ok = await this.selectCustomerParlour(id, true);
+          if (ok && this.customerCatalog?.parlour?.id === id) this.openCustomerParlourDetailModal(id);
+        }));
+        box.querySelectorAll("[data-cust-fav-remove]").forEach(btn => btn.addEventListener("click", () => this.toggleCustomerFavourite(btn.dataset.custFavRemove)));
       },
 
       async loadCustomerReviewSummaries(parlourIds) {
@@ -10468,6 +10632,14 @@
           </div>
 
           <div class="card">
+            <div class="flex-between" style="gap:8px;">
+              <div class="fw-700">${Utils.esc(this.t("custFavouritesTitle"))}</div>
+              <button type="button" class="btn btn-outline btn-sm" id="custFavouritesRefreshBtn">${Utils.esc(this.t("custRefreshBtn"))}</button>
+            </div>
+            <div id="custFavouritesList" class="mt-2"></div>
+          </div>
+
+          <div class="card">
             <div class="fw-700 mb-2">${Utils.esc(this.t("personalProfileTitle"))}</div>
             <div class="alert-box alert-danger" id="custProfErrBox" style="display:none;"></div>
             <div class="form-group">
@@ -10501,6 +10673,9 @@
             <button type="button" class="btn btn-danger btn-full" id="custProfileSignOutBtn">${Utils.esc(this.t("supaSignOutBtn"))}</button>
           </div>
         `;
+        this.renderCustomerFavouritesSection();
+        document.getElementById("custFavouritesRefreshBtn")?.addEventListener("click", () => this.refreshCustomerFavourites());
+        if (!this.customerFavouritesLoaded && !this.customerFavouritesLoading) this.refreshCustomerFavourites();
         document.getElementById("custProfSaveBtn").addEventListener("click", async () => {
           const btn = document.getElementById("custProfSaveBtn");
           const errBox = document.getElementById("custProfErrBox");
