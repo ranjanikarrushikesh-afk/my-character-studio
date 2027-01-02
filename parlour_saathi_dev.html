@@ -13483,6 +13483,94 @@
       },
 
       /* --------------------------------------------------------
+         TEAM & ACCESS — OWNER / ORGANIZATION ADMIN ONLY
+         -------------------------------------------------------- */
+      teamCopy() {
+        const lang = this.state?.language || "en";
+        const copy = {
+          en: { title:"Team & Access",desc:"Give trusted people access to this parlour. Managers can handle bookings and services; they cannot change business settings or publish the listing.",add:"Add Manager",loading:"Loading team…",retry:"Retry",members:"Team members",invites:"Invitations",empty:"No team members yet.",owner:"Owner",manager:"Manager",active:"Active",inactive:"Inactive",email:"Email address",role:"Role",cancel:"Cancel",create:"Create invite",inviteTitle:"Add a Manager",inviteHelp:"If this email already has a Parlour Saathi account, access is added now. Otherwise, the invitation stays pending and activates when they sign up with this exact email.",added:"Manager access added.",pending:"Invitation created. Ask them to sign up using this exact email.",deactivate:"Deactivate",reactivate:"Reactivate",revoke:"Revoke invite",confirmDeactivate:"Deactivate this Manager's access?",confirmRevoke:"Revoke this pending invitation?",noPermission:"Only the Branch Owner or Organization Admin can manage team access.",failed:"Could not load the team." },
+          mr: { title:"टीम आणि प्रवेश",desc:"विश्वासू व्यक्तींना या पार्लरचा प्रवेश द्या. व्यवस्थापक बुकिंग आणि सेवा हाताळू शकतात; व्यवसाय सेटिंग्ज किंवा लिस्टिंग प्रकाशित करू शकत नाहीत.",add:"व्यवस्थापक जोडा",loading:"टीम लोड होत आहे…",retry:"पुन्हा प्रयत्न",members:"टीम सदस्य",invites:"आमंत्रणे",empty:"अजून टीम सदस्य नाहीत.",owner:"मालक",manager:"व्यवस्थापक",active:"सक्रिय",inactive:"निष्क्रिय",email:"ईमेल पत्ता",role:"भूमिका",cancel:"रद्द करा",create:"आमंत्रण तयार करा",inviteTitle:"व्यवस्थापक जोडा",inviteHelp:"या ईमेलवर आधीपासून Parlour Saathi खाते असल्यास प्रवेश लगेच दिला जाईल. अन्यथा, याच ईमेलने खाते तयार केल्यावर आमंत्रण सक्रिय होईल.",added:"व्यवस्थापकाला प्रवेश दिला.",pending:"आमंत्रण तयार झाले. त्यांना याच ईमेलने खाते तयार करायला सांगा.",deactivate:"प्रवेश बंद करा",reactivate:"पुन्हा सक्रिय करा",revoke:"आमंत्रण रद्द करा",confirmDeactivate:"या व्यवस्थापकाचा प्रवेश बंद करायचा?",confirmRevoke:"हे प्रलंबित आमंत्रण रद्द करायचे?",noPermission:"फक्त शाखा मालक किंवा संस्था प्रशासक टीम प्रवेश व्यवस्थापित करू शकतात.",failed:"टीम लोड करता आली नाही." },
+          hi: { title:"टीम और पहुंच",desc:"भरोसेमंद लोगों को इस पार्लर का access दें। मैनेजर बुकिंग और सेवाएँ संभाल सकते हैं; वे business settings नहीं बदल सकते और listing publish नहीं कर सकते।",add:"मैनेजर जोड़ें",loading:"टीम लोड हो रही है…",retry:"फिर प्रयास",members:"टीम सदस्य",invites:"निमंत्रण",empty:"अभी कोई टीम सदस्य नहीं है।",owner:"मालिक",manager:"मैनेजर",active:"सक्रिय",inactive:"निष्क्रिय",email:"ईमेल पता",role:"भूमिका",cancel:"रद्द करें",create:"निमंत्रण बनाएँ",inviteTitle:"मैनेजर जोड़ें",inviteHelp:"यदि इस ईमेल पर Parlour Saathi खाता है, तो access तुरंत जुड़ जाएगा। अन्यथा, इसी ईमेल से साइन अप करने पर निमंत्रण सक्रिय होगा।",added:"मैनेजर access जोड़ दिया गया।",pending:"निमंत्रण बन गया। उन्हें इसी ईमेल से खाता बनाने को कहें।",deactivate:"पहुंच बंद करें",reactivate:"फिर सक्रिय करें",revoke:"निमंत्रण रद्द करें",confirmDeactivate:"इस मैनेजर की पहुंच बंद करें?",confirmRevoke:"यह लंबित निमंत्रण रद्द करें?",noPermission:"केवल शाखा मालिक या संगठन प्रशासक टीम access संभाल सकते हैं।",failed:"टीम लोड नहीं हो सकी।" }
+        };
+        return copy[lang] || copy.en;
+      },
+
+      async renderTeamManagement() {
+        const el = document.getElementById("teamManagementSection");
+        if (!el) return;
+        const role = String(SupabaseService.activeMemberRole || "").toLowerCase();
+        const copy = this.teamCopy();
+        if (!["owner","org_admin"].includes(role)) {
+          el.innerHTML = "<div class='alert-box alert-danger'>" + Utils.esc(copy.noPermission) + "</div>";
+          return;
+        }
+        const pid = SupabaseService.activeParlourId;
+        el.innerHTML = "<div class='card'><div class='small muted'>" + Utils.esc(copy.loading) + "</div></div>";
+        try {
+          const data = await SupabaseService.getOwnerTeamMembers(pid);
+          if (pid !== SupabaseService.activeParlourId || this.activeParlourSub !== "team") return;
+          const members = Array.isArray(data.members) ? data.members : [];
+          const invites = (Array.isArray(data.invites) ? data.invites : []).filter(x => x.status === "pending");
+          const memberCards = members.map(m => {
+            const isOwner = m.role === "owner";
+            const title = m.full_name || m.email || "Team member";
+            const meta = [m.email,m.phone].filter(Boolean).join(" · ");
+            const status = m.is_active ? copy.active : copy.inactive;
+            const roleLabel = isOwner ? copy.owner : (m.role === "manager" ? copy.manager : String(m.role || ""));
+            const actions = isOwner ? "" : (m.is_active
+              ? "<button type='button' class='btn btn-outline btn-sm' data-team-deactivate='" + Utils.esc(m.user_id) + "'>" + Utils.esc(copy.deactivate) + "</button>"
+              : "<button type='button' class='btn btn-primary btn-sm' data-team-reactivate='" + Utils.esc(m.user_id) + "'>" + Utils.esc(copy.reactivate) + "</button>");
+            return "<article class='manager-dashboard-card' style='margin-bottom:10px;'><div style='display:flex;justify-content:space-between;gap:10px;align-items:flex-start;'><div style='min-width:0;'><strong>" + Utils.esc(title) + "</strong><div class='small muted' style='overflow-wrap:anywhere;'>" + Utils.esc(meta) + "</div></div><span class='badge " + (m.is_active ? "badge-success" : "badge-muted") + "'>" + Utils.esc(status) + "</span></div><div class='small muted' style='margin:8px 0 10px;'>" + Utils.esc(roleLabel) + "</div>" + actions + "</article>";
+          }).join("");
+          const inviteCards = invites.map(inv => "<article class='manager-dashboard-card' style='margin-bottom:8px;'><strong>" + Utils.esc(inv.email) + "</strong><div class='small muted'>" + Utils.esc(copy.manager) + " · " + Utils.esc(copy.invites) + "</div><button type='button' class='btn btn-outline btn-sm mt-2' data-team-revoke='" + Utils.esc(inv.id) + "'>" + Utils.esc(copy.revoke) + "</button></article>").join("");
+          el.innerHTML = "<div class='section-head'><div><h2 class='section-title'>" + Utils.esc(copy.title) + "</h2><div class='small muted'>" + Utils.esc(copy.desc) + "</div></div><button type='button' class='btn btn-primary btn-sm' id='teamInviteBtn'>" + Utils.esc(copy.add) + "</button></div><h3 class='section-title'>" + Utils.esc(copy.members) + "</h3>" + (memberCards || "<div class='card small muted'>" + Utils.esc(copy.empty) + "</div>") + "<h3 class='section-title mt-3'>" + Utils.esc(copy.invites) + "</h3>" + (inviteCards || "<div class='small muted'>" + Utils.esc(copy.empty) + "</div>");
+          document.getElementById("teamInviteBtn")?.addEventListener("click", () => this.openTeamInviteModal());
+          el.querySelectorAll("[data-team-deactivate]").forEach(btn => btn.addEventListener("click", () => {
+            const userId = btn.getAttribute("data-team-deactivate");
+            this.openConfirmModal(copy.title, copy.confirmDeactivate, copy.deactivate, async () => {
+              try { await SupabaseService.deactivateBranchMember(pid,userId); this.toast(copy.inactive); await this.renderTeamManagement(); }
+              catch (err) { this.toast(err?.message || String(err)); }
+            });
+          }));
+          el.querySelectorAll("[data-team-reactivate]").forEach(btn => btn.addEventListener("click", async () => {
+            try { await SupabaseService.reactivateBranchMember(pid,btn.getAttribute("data-team-reactivate")); this.toast(copy.active); await this.renderTeamManagement(); }
+            catch (err) { this.toast(err?.message || String(err)); }
+          }));
+          el.querySelectorAll("[data-team-revoke]").forEach(btn => btn.addEventListener("click", () => {
+            const inviteId = btn.getAttribute("data-team-revoke");
+            this.openConfirmModal(copy.title, copy.confirmRevoke, copy.revoke, async () => {
+              try { await SupabaseService.revokeBranchMemberInvite(pid,inviteId); this.toast(copy.revoke); await this.renderTeamManagement(); }
+              catch (err) { this.toast(err?.message || String(err)); }
+            });
+          }));
+        } catch (err) {
+          const message = err?.message || String(err);
+          el.innerHTML = "<div class='alert-box alert-danger'>" + Utils.esc(copy.failed + " " + message) + "</div><button type='button' class='btn btn-outline btn-full mt-2' id='teamRetryBtn'>" + Utils.esc(copy.retry) + "</button>";
+          document.getElementById("teamRetryBtn")?.addEventListener("click", () => this.renderTeamManagement());
+        }
+      },
+
+      openTeamInviteModal() {
+        const copy = this.teamCopy();
+        const body = "<div class='small muted mb-3'>" + Utils.esc(copy.inviteHelp) + "</div><div class='form-group'><label class='form-label' for='teamInviteEmail'>" + Utils.esc(copy.email) + " *</label><input type='email' class='input' id='teamInviteEmail' autocomplete='off' placeholder='manager@example.com' /></div><div class='form-group'><label class='form-label' for='teamInviteRole'>" + Utils.esc(copy.role) + "</label><select class='input' id='teamInviteRole'><option value='manager'>" + Utils.esc(copy.manager) + "</option></select></div>";
+        const footer = "<button type='button' class='btn btn-outline' style='flex:1;' id='teamInviteCancel'>" + Utils.esc(copy.cancel) + "</button><button type='button' class='btn btn-primary' style='flex:1.4;' id='teamInviteCreate'>" + Utils.esc(copy.create) + "</button>";
+        this.openModal(copy.inviteTitle,body,footer);
+        document.getElementById("teamInviteCancel")?.addEventListener("click",()=>this.closeModal());
+        document.getElementById("teamInviteCreate")?.addEventListener("click",async()=>{
+          const email=(document.getElementById("teamInviteEmail")?.value||"").trim();
+          const btn=document.getElementById("teamInviteCreate");
+          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){this.toast(copy.email+": "+email);return;}
+          btn.disabled=true;
+          try{
+            const result=await SupabaseService.inviteBranchMember(SupabaseService.activeParlourId,email,"manager");
+            this.closeModal();
+            this.toast(result.status==="added"?copy.added:copy.pending);
+            await this.renderTeamManagement();
+          }catch(err){this.toast(err?.message||String(err));btn.disabled=false;}
+        });
+      },
+
+      /* --------------------------------------------------------
          SETTINGS
          -------------------------------------------------------- */
       renderSettingsSection() {
