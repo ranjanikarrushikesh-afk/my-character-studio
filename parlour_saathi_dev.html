@@ -7411,6 +7411,7 @@
       },
 
       clearAuthFormInputs() {
+        const isRecovery = Boolean(this.authRecoveryMode);
         const emailEl = document.getElementById("authEmailInput");
         const passEl = document.getElementById("authPasswordInput");
         const emailErr = document.getElementById("authEmailErr");
