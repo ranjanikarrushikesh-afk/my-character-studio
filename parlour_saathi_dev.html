@@ -2417,6 +2417,7 @@
 
     <!-- MAIN CONTENT -->
     <main class="app-main">
+      <div id="ownerDataStatus" class="owner-data-status" role="status" aria-live="polite"></div>
       <!-- 0A. SESSION CHECKING SCREEN (Phase 1) -->
       <section class="view active" id="view-auth-loading" aria-live="polite">
         <div class="auth-loading-wrap">
@@ -6392,6 +6393,9 @@
       customerRadiusKm: null,
       customerLastError: "",
       ownerAppointmentsRefreshing: false,
+      ownerDataLoading: false,
+      ownerDataError: "",
+      _ownerRefreshSeq: 0,
       _ownerRefreshQueued: false,
       _authSubmitting: false,
       _authAttemptId: 0,
@@ -7084,7 +7088,6 @@
         const defaultTemplates = (typeof createSeedData === "function")
           ? (createSeedData().whatsappConfig || {})
           : {};
-        this.ownerAppointmentsRefreshing = false;
         this.state = {
           schemaVersion: 2,
           parlourId: String(parlourId || "").trim(),
@@ -7462,12 +7465,6 @@
       },
 
       async refreshOwnerAppointments() {
-        if (this.ownerAppointmentsRefreshing) {
-          // A branch switch can happen while the previous branch is still loading.
-          // Queue one fresh pull so the newly selected branch is never left stale/blank.
-          this._ownerRefreshQueued = true;
-          return;
-        }
         if (this.isCustomerMode()) return;
         if (
           !SupabaseService.client ||
@@ -7478,13 +7475,17 @@
           return;
         }
         const pid = SupabaseService.activeParlourId;
+        const refreshSeq = ++this._ownerRefreshSeq;
         this.ensureOwnerStateScopedToParlour(pid);
         this.ownerAppointmentsRefreshing = true;
+        this.ownerDataLoading = true;
+        this.ownerDataError = "";
+        this.renderOwnerDataStatus();
         try {
           const pullStamp = this.serviceRuntime().seq;
           const remote = await SupabaseService.pullOwnerData(pid);
-          // Guard against role switch or sign-out while request was in flight
-          if (this.isCustomerMode() || SupabaseService.activeParlourId !== pid) return;
+          // Only the newest request for the selected branch may update the UI.
+          if (refreshSeq !== this._ownerRefreshSeq || this.isCustomerMode() || SupabaseService.activeParlourId !== pid) return;
 
           const rLoaded = remote?.loaded || { parlour: true, businessHours: true, services: true, customers: true, appointments: true, appointmentServices: true };
           const remoteCustomers = rLoaded.customers && Array.isArray(remote?.customers) ? remote.customers : [];
@@ -7648,15 +7649,40 @@
             this.renderSettingsSection();
           }
         } catch (err) {
-          // Non-destructive: preserve existing local appointments on refresh failure
+          if (refreshSeq === this._ownerRefreshSeq && SupabaseService.activeParlourId === pid) {
+            this.ownerDataError = err?.message || String(err);
+            this.toast("Could not load this parlour's data. " + this.ownerDataError);
+            this.renderOwnerDataStatus();
+          }
           console.warn("Owner appointment refresh failed:", err?.message || err);
         } finally {
-          this.ownerAppointmentsRefreshing = false;
-          if (this._ownerRefreshQueued) {
-            this._ownerRefreshQueued = false;
-            Promise.resolve().then(() => this.refreshOwnerAppointments());
+          if (refreshSeq === this._ownerRefreshSeq) {
+            this.ownerAppointmentsRefreshing = false;
+            this.ownerDataLoading = false;
+            this.renderOwnerDataStatus();
           }
         }
+      },
+
+      renderOwnerDataStatus() {
+        const el = document.getElementById("ownerDataStatus");
+        if (!el) return;
+        const active = !this.isCustomerMode() && (this.ownerDataLoading || Boolean(this.ownerDataError));
+        el.classList.toggle("show", active);
+        el.classList.toggle("error", Boolean(this.ownerDataError));
+        if (!active) { el.innerHTML = ""; return; }
+        const lang = this.state?.language || "en";
+        const messages = {
+          en: { loading: "Loading this parlour's data… Please wait. Do not save settings until loading finishes.", error: "This parlour's data could not be loaded. Your saved database records have not been deleted. Check your connection and retry.", retry: "Retry loading" },
+          mr: { loading: "या पार्लरचा डेटा लोड होत आहे… कृपया थांबा. लोड पूर्ण होईपर्यंत Settings सेव्ह करू नका.", error: "या पार्लरचा डेटा लोड झाला नाही. डेटाबेसमधील नोंदी delete झालेल्या नाहीत. कनेक्शन तपासून पुन्हा प्रयत्न करा.", retry: "पुन्हा लोड करा" },
+          hi: { loading: "इस पार्लर का डेटा लोड हो रहा है… कृपया प्रतीक्षा करें। लोड पूरा होने तक Settings सेव न करें।", error: "इस पार्लर का डेटा लोड नहीं हो सका। डेटाबेस रिकॉर्ड हटाए नहीं गए हैं। कनेक्शन जांचकर फिर प्रयास करें।", retry: "फिर से लोड करें" }
+        };
+        const msg = messages[lang] || messages.en;
+        el.innerHTML = this.ownerDataLoading
+          ? "<div>" + Utils.esc(msg.loading) + "</div>"
+          : "<div>" + Utils.esc(msg.error) + "<div class='small' style='margin-top:5px;'>" + Utils.esc(this.ownerDataError) + "</div><button type='button' id='ownerDataRetryBtn'>" + Utils.esc(msg.retry) + "</button></div>";
+        const retry = document.getElementById("ownerDataRetryBtn");
+        if (retry) retry.addEventListener("click", () => this.refreshOwnerAppointments());
       },
 
       formatAuthError(err) {
@@ -9099,11 +9125,15 @@
               SupabaseService.activeParlourId = branch.parlour_id;
               SupabaseService.activeMemberRole = branch.role;
               SupabaseService.saveConfig({ ...SupabaseService.loadConfig(), ownerParlourId: branch.parlour_id });
+              this._ownerRefreshSeq++;
+              this.ownerAppointmentsRefreshing = false;
+              this.ownerDataLoading = true;
+              this.ownerDataError = "";
               this.ensureOwnerStateScopedToParlour(branch.parlour_id);
               SupabaseService.setActiveMode("owner");
-              this.renderHeader();
+              this.enterAuthenticatedApp("home");
+              this.renderOwnerDataStatus();
               await this.refreshOwnerAppointments();
-              this.renderAll();
             });
             list.appendChild(item);
           });
