@@ -63,3 +63,14 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 - Restored exact migration SQL artifacts to `parlour-saathi-market-ready`; see `supabase/dev/README.md` for the corrected current execution matrix.
 - Synced `parlour_saathi_dev.html` in the market-ready branch to the reviewed Direction C source from `parlour-saathi-direction-c-ui` (commit `503d793048336b78eb63f46304f2e8356395405a`). The new file contains the approved Direction C tokens, service-first `search_public_parlour_services`, public parlour listing, catalog, busy-slot lookup and customer booking RPC calls. It also includes the Owner + Customer-only UI hiding override for legacy Manager workspace UI. This is a source-only GitHub change; no Preview deployment or database action occurred.
 - Static recheck of the synced HTML confirms Direction C palette and existing marketplace RPC calls are present. Favourites, date-specific closure UI and an explicit Busy 30m/1h/2h/custom workflow are still absent; these remain implementation gaps. Reviews labels and submit path exist, but full customer review read/submit UX still needs separate verification.
+
+
+## 6. Dated closure UI progress — 2027-01-02
+
+- Migration 27 was already executed and verified by the user in Dev; it was not rerun during this UI work.
+- Added an Owner-only Closures sub-tab to `parlour_saathi_dev.html` with full-day and partial-time closure creation, optional reason, authorized list and deactivation RPC calls. Manager visibility is suppressed.
+- Added English, Marathi and Hindi navigation labels. When the Owner view is restored after a refresh, `renderAll()` now re-renders the active Closures panel.
+- Closure history now distinguishes inactive records and does not offer a second deactivation action for them.
+- Customer booking already consumes `get_public_busy_slots`: returned intervals are converted to blocking appointments, refreshed when the date changes, and refreshed again immediately before booking submission. The Migration 27 RPC adds active closure intervals to this same public busy-slot response, so the existing slot checker blocks those intervals without a separate client-side closure model.
+- Static validation: the main inline JavaScript block parses with `new Function`; source checks confirm create/list/deactivate RPC references, customer busy-slot mapping, pre-submit refresh, and Manager tab suppression.
+- Not yet verified: rendered Android layout, live Owner RPC create/list/deactivate, Customer-visible closure blocking, customer/manager negative authorization, and production release. No deployment, SQL execution, or Production changes were made in this UI pass.
