@@ -45,3 +45,20 @@
 - Preview synced in commit `ee82cdc718841da2516b94b5c350c07ab7acc70a`; workflow run #32 (`52984234638`) succeeded, including inline JavaScript validation and GitHub Pages deployment. Exactly one `github-pages` artifact was produced.
 - Preview `index.html` was verified byte-for-byte equal to the Dev source after the two documented Preview-only transforms (manifest path and removal of service-worker registration).
 - This is a frontend/source + Preview change only. It does not execute Migration 10 or change either Supabase database.
+
+
+## Live Dev state reconciliation (2027-01-02)
+
+The status notes above include historical snapshots and are not a reliable statement of the latest live Dev state. Reconcile them with the following newer evidence before any database action:
+
+- User-provided live Dev diagnostics confirm migrations 17, 18 and 19 are executed and effective; the current `create_customer_booking` definition enforces registered Customer identity and listed service prices.
+- User-provided project history reports 23A and 23B executed.
+- Migration 25 (public service discovery) and Migration 26 (listed-price booking guard) are reported executed and verified in Dev. Migration 26 verification confirmed the price guard, registered-customer gate and slot policy remain enforced, with no table rows, grants, RLS or Storage changes.
+- The latest live RPC audit confirms `list_public_parlours_v2`, `get_public_parlour_catalog`, `get_public_busy_slots`, and `create_customer_booking` exist with the expected grants and definitions.
+- The latest live constraint audit confirms `appointments_no_overlapping_bookings` exists and applies to pending/confirmed appointments.
+
+**Source drift:** this branch currently tracks migration SQL only through 21; exact source artifacts for 23A/23B/25/26 are absent from this directory. Recover the authoritative original files from their source branch/history and commit them here before treating this branch as a reproducible database migration record. Do not recreate or replay them from memory or inferred SQL.
+
+**Current holds remain:** Migration 08 is not executed; Migration 09 is prepared but not executed; Migration 24 is held; Migration 21 remains prepared/not executed unless a newer live verification explicitly supersedes that status. Do not run any held migration based only on this note.
+
+See `docs/PARLOUR_SAATHI_MARKETPLACE_BACKEND_AUDIT_2027-01-02.md` for the complete marketplace/backend gap audit. No SQL was run and no database was changed while preparing this reconciliation.
