@@ -1,0 +1,58 @@
+# Parlour Saathi — Marketplace & Product Gap Audit
+Date: 2027-01-02
+Branch reviewed: `parlour-saathi-market-ready`
+Supabase target reviewed from user-provided read-only SQL output: `Parlour-Saathi-Dev`
+Status: audit only; no database or production changes made.
+
+## 1. Confirmed Dev backend capabilities
+
+The live Dev RPC definitions and grants supplied on 2027-01-02 confirm:
+
+- `list_public_parlours_v2(text, integer, integer)`: anonymous and authenticated execution; returns only parlour ID, name and address/location fields; only published parlours whose organization is active (or no organization) are listed; search covers name, area, city and address; limit is clamped to 1–100 and offset to nonnegative.
+- `get_public_parlour_catalog(uuid)`: anonymous and authenticated execution; returns public parlour profile fields, active services with listed prices/durations, and weekly business-hours/break data. It does not return customer records or appointment details.
+- `get_public_busy_slots(uuid, date)`: anonymous and authenticated execution; returns start/end intervals only for pending/confirmed bookings of a published parlour in an active organization. No customer identity, phone, notes or appointment IDs are returned.
+- `create_customer_booking(...)`: authenticated only; requires `auth.uid()` to have a `customer_accounts` row; booking name/phone come from that registered account, not caller-supplied identity parameters; validates published parlour, active organization, active services belonging to the selected parlour, non-null listed prices, service duration, future date/time, weekly opening hours/break, configured slot policy, and customer-record ownership/linking.
+- `appointments_no_overlapping_bookings` is a live GiST exclusion constraint across parlour and appointment date/time range for pending/confirmed appointments. This is database-level overlap protection.
+- Appointment status and time checks are present; customer booking inserts as `pending`.
+- Public marketplace RPCs have fixed search paths and no direct PUBLIC execute grant. Public access is deliberately through the three field-limited discovery/availability RPCs; booking is not anonymous.
+
+These findings are based on the user's live Dev query output, not on a fresh connection to Supabase by this tool.
+
+## 2. Confirmed gaps / not yet demonstrated
+
+- The inspected public schema inventory contains no holiday/special-closure/blocked-availability table. `business_hours` represents recurring weekday hours and breaks only.
+- The booking RPC definition does not query a dated closure source. Therefore a one-off holiday or special closure is not currently enforced by the booking RPC.
+- The current frontend onboarding code maps `weeklyHolidays` to seven `business_hours` rows. This is recurring weekly off, not calendar-date holiday management.
+- In the inspected frontend file, no favourites/favorites implementation or dedicated special-closure workflow was found.
+- The inspected frontend uses existing customer explore/search/bookings/profile views and owner dashboard/bookings/customers/services/settings flows. This is a functional base, not yet the approved final Direction C marketplace/owner experience.
+- Direction C tokens (Warm Beige `#FBF7F2`, Deep Sage `#2F5D50`, Plus Jakarta Sans) were not found in the inspected `parlour_saathi_dev.html`; the visual foundation has not been applied to this branch's main Dev HTML.
+- No explicit owner Busy 30m/1h/2h/custom workflow was found in the inspected source. Do not assume it exists.
+- Reviews-related labels exist in localization strings, but the full public review-read and completed-booking review journey needs a separate source/RPC audit before marking it complete.
+
+Absence from this source scan is not proof that a feature exists nowhere in every historical HTML copy. This audit is scoped to the active branch's `parlour_saathi_dev.html` and its tracked Dev migration directory.
+
+## 3. Branch / migration source drift — important
+
+The branch's `supabase/dev/README.md` contains stale statements saying migrations 18 and 19 are prepared but not executed. The user-provided latest Dev history says migrations 17, 18 and 19 were executed and verified; migrations 23A/23B and 25/26 were also reported executed, with migration 26 verified on 2027-01-02. The live `create_customer_booking` definition independently confirms the registered-customer gate and listed-price guard.
+
+The tracked `supabase/dev/` directory on this branch currently contains files only through migration 21. It does not contain the later migration artifacts 23A/23B/25/26 described in the live Dev history. Consequently, this branch is not yet a complete, reproducible record of the live Dev schema. Do not replay or reconstruct missing migrations by guessing. Recover the exact authoritative SQL artifacts from their source branch/history before any future database work.
+
+Migration 08 remains intentionally unexecuted; do not apply blanket browser-table revokes until the documented owner/customer regression and negative authorization tests are complete. Migration 09 remains held. Production remains out of scope.
+
+## 4. Recommended implementation sequence
+
+1. **Source-of-truth reconciliation:** recover exact later migration files (including 23A/23B/25/26) from Git history/source branch and update the Dev README without replaying them.
+2. **Holiday/closure design:** add a date-specific closure model only after a read-only schema/dependency preflight. Support full-day closure and optionally partial-day closure, parlour-scoped, with timezone interpretation fixed to Asia/Kolkata for the MVP. Preserve recurring `business_hours`.
+3. **Trusted enforcement:** update public availability and `create_customer_booking` to reject a date/time overlapping an active closure. Owner writes must be authorized against the exact parlour membership. Add transaction-safe constraints/validation and tests; do not rely on frontend-only hiding.
+4. **Owner UX:** add closure management in the Owner settings/availability area, with clear date, full/partial day, reason/label, create/edit/deactivate and confirmation before saving. No manager/staff workspace expansion.
+5. **Customer UX:** show closed dates/times as unavailable; offer nearby alternatives only when real parlour, service, listed price and availability data support the suggestion.
+6. **Direction C implementation:** apply the approved palette, typography, spacing, navigation and mobile-first layouts to the selected canonical source only after source selection is confirmed. Avoid editing historical HTML copies or the separate PR #6/#7 branches.
+7. **Release tests:** anonymous discovery; registered customer booking; unregistered denial; cross-parlour isolation; overlap race; weekly off; full-day and partial-day closure; closure edit/deactivation; existing confirmed booking preservation; Android narrow-screen, localization and PWA checks.
+
+## 5. Safety / scope
+
+- This audit made no Supabase changes and did not touch Production.
+- No migrations have been run.
+- Existing Dev Auth users, parlours, customers, appointments, reviews and confirmed bookings must remain intact.
+- Future DB changes must be additive, preflighted, transaction-safe where possible and post-verified.
+- Do not call the product market-ready until the release gates in `docs/market-ready-product-blueprint.md` pass.
