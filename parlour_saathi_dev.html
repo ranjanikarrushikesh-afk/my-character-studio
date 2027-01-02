@@ -6548,6 +6548,7 @@
       customerReviewsByAppt: {},
       customerReviewsLoaded: false,
       publicReviewsByParlour: {},
+      publicReviewLoads: {},
       customerLocation: null,
       customerLocationLoading: false,
       customerLocationError: "",
@@ -9853,6 +9854,25 @@
         });
       },
 
+      loadCustomerReviewSummaries(parlourIds) {
+        const ids = [...new Set((Array.isArray(parlourIds) ? parlourIds : []).filter(id => SupabaseService.isUuid(id)))].slice(0, 12);
+        ids.forEach(parlourId => {
+          if (Object.prototype.hasOwnProperty.call(this.publicReviewsByParlour, parlourId) || this.publicReviewLoads[parlourId]) return;
+          this.publicReviewLoads[parlourId] = true;
+          SupabaseService.getPublicParlourReviews(parlourId).then(rows => {
+            this.publicReviewsByParlour[parlourId] = Array.isArray(rows) ? rows : [];
+          }).catch(() => {
+            // Keep discovery usable when review summaries are temporarily unavailable.
+          }).finally(() => {
+            delete this.publicReviewLoads[parlourId];
+            if (this.isCustomerMode()) {
+              if (this.activeNav === "cust-explore") this.renderCustomerExplore();
+              else if (this.activeNav === "cust-search") this.renderCustomerSearch();
+            }
+          });
+        });
+      },
+
       renderParlourReviewsSectionHTML(reviews) {
         const summary = this.getParlourReviewSummary(reviews);
         const countLabel = summary.count === 1 ? this.t("reviewCountSingle") : this.t("reviewCountLabel");
@@ -10126,6 +10146,7 @@
         }
         el.innerHTML = processed.map(p => this.customerMarketCardHTML(p)).join("");
         this.bindCustomerMarketCardEvents(el);
+        this.loadCustomerReviewSummaries(processed.map(p => p.id));
       },
 
       async runCustomerSearch(query) {
@@ -10243,6 +10264,7 @@
         }
         el.innerHTML = source.map(p => this.customerMarketCardHTML(p)).join("");
         this.bindCustomerMarketCardEvents(el);
+        this.loadCustomerReviewSummaries(source.map(p => p.id));
       },
 
       renderCustomerBookings() {
