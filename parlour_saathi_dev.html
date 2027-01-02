@@ -8661,7 +8661,7 @@
             const registrationMessage = document.getElementById("authCustomerRegistrationMessage");
             if (registrationMessage) {
               registrationMessage.textContent = this.t("noCustomerAccountRegistered");
-              registrationMessage.style.display = (!caps.hasOwner && !caps.hasCustomer) ? "block" : "none";
+              registrationMessage.style.display = (!caps.hasParlourAccess && !caps.hasCustomer) ? "block" : "none";
             }
             if (soBtn) soBtn.textContent = this.t("supaSignOutBtn");
             if (actionsEl) {
@@ -8672,7 +8672,6 @@
                 btns.push(`<button type="button" class="btn btn-primary btn-full" id="authContinueCustomerBtn">${Utils.esc(this.t("continueAsCustomer"))}</button>`);
                 if (caps.hasOwner) btns.push(`<button type="button" class="btn btn-secondary btn-full" id="authSwitchOwnerBtn">${Utils.esc(this.t("switchToOwnerMode"))}</button>`);
                 if (caps.hasManager) btns.push(`<button type="button" class="btn btn-secondary btn-full" id="authContinueManagerBtn">${Utils.esc(this.t("continueAsManager"))}</button>`);
-              }
               } else if (caps.hasOwner) {
                 btns.push(`<button type="button" class="btn btn-primary btn-full" id="authContinueOwnerBtn">${Utils.esc(this.t("continueAsOwner"))}</button>`);
                 if (caps.hasManager) btns.push(`<button type="button" class="btn btn-secondary btn-full" id="authContinueManagerBtn">${Utils.esc(this.t("continueAsManager"))}</button>`);
