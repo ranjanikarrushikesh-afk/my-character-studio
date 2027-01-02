@@ -18,9 +18,6 @@ declare
   v_select_pattern text := $sel$select[[:space:]]+count\(\*\),[[:space:]]*coalesce\(sum\(s\.duration_minutes\),[[:space:]]*0\),[[:space:]]*coalesce\(sum\(s\.price\),[[:space:]]*0\)[[:space:]]+into[[:space:]]+v_service_count,[[:space:]]*v_duration,[[:space:]]*v_total$sel$;
   v_select_new text := 'select count(*), count(*) filter (where s.price is null), coalesce(sum(s.duration_minutes), 0), coalesce(sum(s.price), 0) into v_service_count, v_unpriced_service_count, v_duration, v_total';
   v_guard_pattern text := $guard$if[[:space:]]+v_service_count[[:space:]]*<>[[:space:]]*cardinality\(p_service_ids\)[[:space:]]+then[[:space:]]+raise[[:space:]]+exception[[:space:]]+'One or more selected services are unavailable at this parlour\.'[[:space:]]+using[[:space:]]+errcode[[:space:]]*=[[:space:]]*'22023'[[:space:]]*;[[:space:]]+end[[:space:]]+if[[:space:]]*;$guard$;
-  v_count_guard_old text := '  if v_service_count <> cardinality(p_service_ids) then
-    raise exception ''One or more selected services are unavailable at this parlour.'' using errcode = ''22023'';
-  end if;';
   v_count_guard_new text := '  if v_service_count <> cardinality(p_service_ids) then
     raise exception ''One or more selected services are unavailable at this parlour.'' using errcode = ''22023'';
   end if;
