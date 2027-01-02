@@ -132,3 +132,5 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 - Source commit: `dd62ca84e4dc2742e7269ce5013645f76430a274` plus lazy-load follow-up `39a4c7ef4cf0de6e6ac9d0117d256a685ec3d9c4`.
 - Static source inspection confirms one inline script and presence of the UI/RPC/localization/auth-gate paths. No browser parse, browser render, Android test, or live Supabase RPC test has been performed. Workflow-run lookup for the latest commit returned no runs.
 - Migration 28 remains a draft and has not been executed. Feature is not live until Dev migration execution and subsequent positive/negative authorization tests pass.
+
+- Migration 28 draft was tightened before any execution: each SECURITY DEFINER RPC now requires both a valid authenticated session and an existing `customer_accounts` row for `auth.uid()`. This preserves the registered-Customer gate even if a non-Customer authenticated user calls the RPC directly.
