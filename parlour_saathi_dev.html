@@ -7307,7 +7307,12 @@
         if (passEl) passEl.value = "";
         if (emailErr) emailErr.classList.remove("show");
         if (passErr) passErr.classList.remove("show");
-        const continueCard = document.getElementById("authContinueCard");
+        const guestBrowseBtn = document.getElementById("authBrowseGuestBtn");
+        if (guestBrowseBtn) {
+          guestBrowseBtn.textContent = this.t("authBrowseGuest");
+          guestBrowseBtn.style.display = (!isRecovery && !SupabaseService.session) ? "block" : "none";
+        }
+                const continueCard = document.getElementById("authContinueCard");
         if (continueCard && !SupabaseService.session) {
           continueCard.style.display = "none";
           const emailTxt = document.getElementById("authContinueEmail");
@@ -8899,6 +8904,9 @@
       },
 
       bindAuthScreenEvents() {
+        const guestBrowseBtn = document.getElementById("authBrowseGuestBtn");
+        if (guestBrowseBtn) guestBrowseBtn.addEventListener("click", () => this.enterGuestBrowseMode());
+
         const continueSignOutBtn = document.getElementById("authContinueSignOutBtn");
         if (continueSignOutBtn) {
           continueSignOutBtn.addEventListener("click", () => this.performSignOut());
@@ -9698,7 +9706,7 @@
         const demoPill = document.getElementById("demoModePill");
         const connected = Boolean(SupabaseService.session && (SupabaseService.activeParlourId || isCust));
         if (demoPill) {
-          demoPill.textContent = connected ? this.t("supaConnectedBadge") : this.t("supaLocalBadge");
+          demoPill.textContent = this.isGuestBrowsing ? this.t("guestBrowseBadge") : (connected ? this.t("supaConnectedBadge") : this.t("supaLocalBadge"));
           demoPill.classList.toggle("connected", connected);
         }
         const branchSwitcher = document.getElementById("branchSwitcher");
@@ -10973,7 +10981,7 @@
 
       openCustomerBookingModal() {
         if (!this.isCustomerAuthenticated()) {
-          this.toast("Please sign in as a customer before booking.");
+          this.openCustomerSignIn(this.t("custSignInBeforeBooking"));
           return;
         }
         const parlourId = SupabaseService.loadConfig().customerParlourId;
