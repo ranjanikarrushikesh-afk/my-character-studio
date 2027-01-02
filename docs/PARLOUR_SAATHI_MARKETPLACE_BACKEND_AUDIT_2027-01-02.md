@@ -62,7 +62,7 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 
 - Restored exact migration SQL artifacts to `parlour-saathi-market-ready`; see `supabase/dev/README.md` for the corrected current execution matrix.
 - Synced `parlour_saathi_dev.html` in the market-ready branch to the reviewed Direction C source from `parlour-saathi-direction-c-ui` (commit `503d793048336b78eb63f46304f2e8356395405a`). The new file contains the approved Direction C tokens, service-first `search_public_parlour_services`, public parlour listing, catalog, busy-slot lookup and customer booking RPC calls. It also includes the Owner + Customer-only UI hiding override for legacy Manager workspace UI. This is a source-only GitHub change; no Preview deployment or database action occurred.
-- Static recheck of the synced HTML confirms Direction C palette and existing marketplace RPC calls are present. Favourites, date-specific closure UI and an explicit Busy 30m/1h/2h/custom workflow are still absent; these remain implementation gaps. Reviews labels and submit path exist, but full customer review read/submit UX still needs separate verification.
+- Static recheck of the synced HTML confirms Direction C palette and existing marketplace RPC calls are present. At that point, Favourites, date-specific closure UI and an explicit Busy 30m/1h/2h/custom workflow were still absent; closure UI was subsequently added as documented below. Favourites and the explicit Busy workflow remain gaps. Customer review detail/read and completed-booking submit paths exist; marketplace-card review summaries were subsequently added as documented in section 7. All review flows still need live functional verification.
 
 
 ## 6. Dated closure UI progress — 2027-01-02
@@ -74,3 +74,14 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 - Customer booking already consumes `get_public_busy_slots`: returned intervals are converted to blocking appointments, refreshed when the date changes, and refreshed again immediately before booking submission. The Migration 27 RPC adds active closure intervals to this same public busy-slot response, so the existing slot checker blocks those intervals without a separate client-side closure model.
 - Static validation: the main inline JavaScript block parses with `new Function`; source checks confirm create/list/deactivate RPC references, customer busy-slot mapping, pre-submit refresh, and Manager tab suppression.
 - Not yet verified: rendered Android layout, live Owner RPC create/list/deactivate, Customer-visible closure blocking, customer/manager negative authorization, and production release. No deployment, SQL execution, or Production changes were made in this UI pass.
+
+
+## 7. Customer Marketplace review and discovery pass — 2027-01-02
+
+- Reviewed the Customer Explore/Search card renderer, service-first search RPC path, parlour detail modal, public review RPC, completed-appointment review submission path, customer booking list, and booking modal entry conditions.
+- Added a bounded, lazy review-summary loader for up to 12 visible parlours per Explore/Search render. It uses the existing public approved-review RPC and caches the result in runtime state; no new database function or migration was introduced.
+- Explore and Search cards now gain the actual approved average rating and review count when available. Parlours with no approved reviews do not receive a fabricated rating. A failed summary request is cached as empty for the current runtime to avoid an automatic retry loop; opening details retains its existing review-loading behavior.
+- Existing customer review submission remains restricted in the UI to completed appointments and is backed by the existing server RPC; duplicate review handling remains in place.
+- Existing service-first search uses the public search RPC with stale-response protection. Search results retain listed service prices/durations and location-based sorting/filtering when the customer shares GPS location.
+- Static validation: main inline JavaScript parses successfully after the review-summary change. Latest app source commit: `ac1a7002b5bbeb476bd24759619b6a43207af573`.
+- Not yet verified: actual Android rendering, review summary RPC responses against Dev, public review moderation visibility, end-to-end review submission, search result quality, booking slot UX under full/partial closures, and alternatives when a chosen parlour is full. No deployment, SQL execution, or Production changes were made.
