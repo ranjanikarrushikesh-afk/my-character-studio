@@ -1,0 +1,8 @@
+-- SUPERSEDED — DO NOT EXECUTE.
+-- The original monolithic Migration 06 was split to avoid mobile SQL-editor truncation.
+-- The authoritative, already-executed Dev files are:
+--   06a_owner_profile_settings_dashboard.sql
+--   06b_owner_services_customers.sql
+--   06c_owner_publishing_permissions.sql
+-- This file is intentionally a no-op so a folder-wide SQL run cannot reapply the old bundle.
+-- No database operation is performed by this file.
