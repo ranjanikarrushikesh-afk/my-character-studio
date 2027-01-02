@@ -1796,16 +1796,19 @@
       display: none !important;
     }
 
+    #parlourSubTabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .app-shell.role-manager #ownerBottomNav {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+    .app-shell.role-manager #parlourSubTabs { grid-template-columns: 1fr; }
     .app-shell.role-manager #dashboardStats,
     .app-shell.role-manager #setupChecklistBanner,
     .app-shell.role-manager #quickActionsHead,
     .app-shell.role-manager #quickActionsGrid,
     .app-shell.role-manager #ownerBottomNav [data-nav="customers"],
     .app-shell.role-manager #parlourSubTabs [data-sub="whatsapp"],
-    .app-shell.role-manager #parlourSubTabs [data-sub="settings"] {
+    .app-shell.role-manager #parlourSubTabs [data-sub="settings"],
+    .app-shell.role-manager #parlourSubTabs [data-sub="team"] {
       display: none !important;
     }
     .manager-only { display: none; }
@@ -2640,6 +2643,7 @@
           <button type="button" class="seg-btn active" data-sub="services" data-i18n="servicesTab">Services</button>
           <button type="button" class="seg-btn" data-sub="whatsapp" data-i18n="whatsappTab">Receptionist</button>
           <button type="button" class="seg-btn" data-sub="settings" data-i18n="settingsTab">Settings</button>
+          <button type="button" class="seg-btn" data-sub="team" data-i18n="teamTab">Team &amp; Access</button>
         </div>
 
         <!-- Sub-view: Services -->
@@ -2660,6 +2664,10 @@
         <!-- Sub-view: Settings -->
         <div id="sub-settings" style="display:none;">
           <div id="settingsSection"></div>
+        </div>
+        <!-- Sub-view: Team & Access (Owner / Organization Admin only) -->
+        <div id="sub-team" style="display:none;">
+          <div id="teamManagementSection"></div>
         </div>
       </section>
 
@@ -3190,6 +3198,7 @@
         custModeCardDescReady: "Your personal Customer profile is ready. Switch anytime without signing out.",
         custModeCardDescIncomplete: "Complete your personal name and mobile number to unlock Customer Mode with this same account.",
         settingsTab: "Settings",
+        teamTab: "Team & Access",
         servicesPricing: "Services & Pricing",
         addService: "Add Service",
         editService: "Edit Service",
@@ -3637,6 +3646,7 @@
         custModeCardDescReady: "तुमचे वैयक्तिक ग्राहक प्रोफाइल तयार आहे. लॉगआउट न करता कधीही मोड बदला.",
         custModeCardDescIncomplete: "याच खात्यातून ग्राहक मोड वापरण्यासाठी तुमचे वैयक्तिक नाव आणि मोबाईल नंबर पूर्ण करा.",
         settingsTab: "सेटिंग्ज",
+        teamTab: "टीम आणि प्रवेश",
         servicesPricing: "सेवा आणि दर",
         addService: "नवीन सेवा",
         editService: "सेवा बदला",
@@ -4084,6 +4094,7 @@
         custModeCardDescReady: "आपकी व्यक्तिगत ग्राहक प्रोफ़ाइल तैयार है। बिना लॉगआउट कभी भी स्विच करें।",
         custModeCardDescIncomplete: "इसी खाते से ग्राहक मोड खोलने के लिए अपना व्यक्तिगत नाम और मोबाइल नंबर पूरा करें।",
         settingsTab: "सेटिंग्स",
+        teamTab: "टीम और पहुंच",
         servicesPricing: "सेवाएं और दाम",
         addService: "नई सेवा",
         editService: "सेवा बदलें",
@@ -5997,6 +6008,38 @@
         const {data,error}=await this.withTimeout(this.client.rpc("delete_owner_service",{p_parlour_id:parlourId,p_service_id:id}),this.AUTH_TIMEOUT_MS,"deleteOwnerService");
         if(error)throw new Error(`delete_owner_service: ${error.message}`);
         if(!data||(data.deleted!==true&&data.deactivated!==true))throw new Error("Service removal was not confirmed.");return data;
+      },
+
+      async getOwnerTeamMembers(parlourId) {
+        if(!this.client||!parlourId)throw new Error("Missing parlour connection.");
+        const {data,error}=await this.withTimeout(this.client.rpc("get_owner_team_members",{p_parlour_id:parlourId}),this.AUTH_TIMEOUT_MS,"getOwnerTeamMembers");
+        if(error)throw new Error("get_owner_team_members: "+error.message);
+        if(!data||!Array.isArray(data.members)||!Array.isArray(data.invites))throw new Error("Team roster response is invalid.");
+        return data;
+      },
+      async inviteBranchMember(parlourId,email,role="manager") {
+        const {data,error}=await this.withTimeout(this.client.rpc("invite_branch_member",{p_parlour_id:parlourId,p_email:String(email||"").trim(),p_role:role}),this.AUTH_TIMEOUT_MS,"inviteBranchMember");
+        if(error)throw new Error("invite_branch_member: "+error.message);
+        if(!data?.ok||!["added","pending"].includes(data.status))throw new Error("The team invitation was not confirmed.");
+        return data;
+      },
+      async deactivateBranchMember(parlourId,userId) {
+        const {data,error}=await this.withTimeout(this.client.rpc("deactivate_branch_member",{p_parlour_id:parlourId,p_user_id:userId}),this.AUTH_TIMEOUT_MS,"deactivateBranchMember");
+        if(error)throw new Error("deactivate_branch_member: "+error.message);
+        if(!data?.ok||data.deactivated!==true)throw new Error("Member deactivation was not confirmed.");
+        return data;
+      },
+      async reactivateBranchMember(parlourId,userId) {
+        const {data,error}=await this.withTimeout(this.client.rpc("reactivate_branch_member",{p_parlour_id:parlourId,p_user_id:userId}),this.AUTH_TIMEOUT_MS,"reactivateBranchMember");
+        if(error)throw new Error("reactivate_branch_member: "+error.message);
+        if(!data?.ok||data.reactivated!==true)throw new Error("Member reactivation was not confirmed.");
+        return data;
+      },
+      async revokeBranchMemberInvite(parlourId,inviteId) {
+        const {data,error}=await this.withTimeout(this.client.rpc("revoke_branch_member_invite",{p_parlour_id:parlourId,p_invite_id:inviteId}),this.AUTH_TIMEOUT_MS,"revokeBranchMemberInvite");
+        if(error)throw new Error("revoke_branch_member_invite: "+error.message);
+        if(!data?.ok||data.revoked!==true)throw new Error("Invitation revocation was not confirmed.");
+        return data;
       },
 
       async upsertCustomer(parlourId,cus) {
@@ -9365,11 +9408,13 @@
         document.querySelectorAll("#parlourSubTabs .seg-btn").forEach(b => {
           b.classList.toggle("active", b.dataset.sub === sub);
         });
-        ["services", "whatsapp", "settings"].forEach(id => {
-          document.getElementById(`sub-${id}`).style.display = id === sub ? "block" : "none";
+        ["services", "whatsapp", "settings", "team"].forEach(id => {
+          const subEl = document.getElementById(`sub-${id}`);
+          if (subEl) subEl.style.display = id === sub ? "block" : "none";
         });
         if (sub === "services") this.renderServices();
         if (sub === "whatsapp") this.renderWhatsAppSection();
+        if (sub === "team") this.renderTeamManagement();
         if (sub === "settings") {
           this._publishUi = null; // re-check listing status each time Settings is opened
           this.renderSettingsSection();
@@ -9430,6 +9475,7 @@
         this.renderServices();
         if (this.activeParlourSub === "whatsapp" && String(SupabaseService.activeMemberRole || "").toLowerCase() !== "manager") this.renderWhatsAppSection();
         if (this.activeParlourSub === "settings" && String(SupabaseService.activeMemberRole || "").toLowerCase() !== "manager") this.renderSettingsSection();
+        if (this.activeParlourSub === "team") this.renderTeamManagement();
       },
 
       renderManagerDashboard() {
