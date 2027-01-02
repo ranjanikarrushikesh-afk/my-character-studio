@@ -32,10 +32,6 @@ begin
     raise exception 'Manager test setup stopped: verified Owner2 Auth user ID is not present in this Dev project.';
   end if;
 
-  if v_owner1 is null or v_manager is null then
-    raise exception 'Manager test setup stopped: expected confirmed Owner1 and Owner2 accounts were not both found.';
-  end if;
-
   if v_owner1 = v_manager then
     raise exception 'Manager test setup stopped: owner and manager accounts must be different.';
   end if;
