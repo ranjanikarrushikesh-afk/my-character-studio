@@ -35,6 +35,13 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.customer_accounts ca WHERE ca.user_id = v_user_id
+  ) THEN
+    RAISE EXCEPTION 'Registered customer account required'
+      USING ERRCODE = '42501';
+  END IF;
+
   IF p_parlour_id IS NULL OR NOT EXISTS (
     SELECT 1
     FROM public.parlours p
@@ -69,6 +76,13 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM public.customer_accounts ca WHERE ca.user_id = v_user_id
+  ) THEN
+    RAISE EXCEPTION 'Registered customer account required'
+      USING ERRCODE = '42501';
+  END IF;
+
   DELETE FROM public.customer_favourites
   WHERE user_id = v_user_id
     AND parlour_id = p_parlour_id;
@@ -100,6 +114,13 @@ DECLARE
 BEGIN
   IF v_user_id IS NULL THEN
     RAISE EXCEPTION 'Authentication required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.customer_accounts ca WHERE ca.user_id = v_user_id
+  ) THEN
+    RAISE EXCEPTION 'Registered customer account required'
       USING ERRCODE = '42501';
   END IF;
 
