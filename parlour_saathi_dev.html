@@ -10363,6 +10363,18 @@
         if (titleEl) titleEl.textContent = this.t("custBookingsTitle");
         const rBtn = document.getElementById("custBookingsRefreshBtn");
         if (rBtn) rBtn.textContent = this.t("custRefreshBtn");
+        if (this.isGuestBrowsing) {
+          tabsEl.innerHTML = "";
+          el.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">${Icons.calendar}</div>
+              <div class="empty-title">${Utils.esc(this.t("guestBookingsTitle"))}</div>
+              <div class="empty-desc">${Utils.esc(this.t("guestBookingsDesc"))}</div>
+              <button type="button" class="btn btn-primary btn-sm" id="guestBookingsSignInBtn">${Utils.esc(this.t("guestSignInBtn"))}</button>
+            </div>`;
+          document.getElementById("guestBookingsSignInBtn").addEventListener("click", () => this.openCustomerSignIn());
+          return;
+        }
 
         const filters = [
           { id: "all", label: this.t("filterAll") },
@@ -10414,6 +10426,29 @@
         if (!el) return;
         const titleEl = document.getElementById("custProfileTitle");
         if (titleEl) titleEl.textContent = this.t("custProfileTitle");
+        if (this.isGuestBrowsing) {
+          el.innerHTML = `
+            <div class="card card-cream">
+              <div class="fw-700 mb-2">${Utils.esc(this.t("guestProfileDesc"))}</div>
+              <button type="button" class="btn btn-primary btn-full" id="guestProfileSignInBtn">${Utils.esc(this.t("guestSignInBtn"))}</button>
+            </div>
+            <div class="card">
+              <div class="fw-700 mb-2">${Utils.esc(this.t("languageLabel"))}</div>
+              <div class="segmented" style="margin-bottom:0;">
+                <button type="button" class="seg-btn ${this.state.language === "en" ? "active" : ""}" data-cust-lang="en">English</button>
+                <button type="button" class="seg-btn ${this.state.language === "mr" ? "active" : ""}" data-cust-lang="mr">मराठी</button>
+                <button type="button" class="seg-btn ${this.state.language === "hi" ? "active" : ""}" data-cust-lang="hi">हिन्दी</button>
+              </div>
+            </div>`;
+          document.getElementById("guestProfileSignInBtn").addEventListener("click", () => this.openCustomerSignIn());
+          el.querySelectorAll("[data-cust-lang]").forEach(btn => btn.addEventListener("click", () => {
+            this.state.language = btn.dataset.custLang;
+            this.save();
+            this.applyLanguage();
+            this.renderAll();
+          }));
+          return;
+        }
         const email = SupabaseService.session?.user?.email || "";
         const prof = SupabaseService.activeProfile || {};
         const caps = SupabaseService.capabilities || {};
