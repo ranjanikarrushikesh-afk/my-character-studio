@@ -9862,7 +9862,8 @@
           SupabaseService.getPublicParlourReviews(parlourId).then(rows => {
             this.publicReviewsByParlour[parlourId] = Array.isArray(rows) ? rows : [];
           }).catch(() => {
-            // Keep discovery usable when review summaries are temporarily unavailable.
+            // Cache an empty result for this render cycle to avoid an automatic retry loop.
+            this.publicReviewsByParlour[parlourId] = [];
           }).finally(() => {
             delete this.publicReviewLoads[parlourId];
             if (this.isCustomerMode()) {
