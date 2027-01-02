@@ -97,3 +97,5 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 - Static validation after these changes: the single main inline JavaScript block parses successfully with new Function(...). String-level checks confirmed the review loader, concurrency cap, India-date filters, refresh outcome handling, quick busy presets/custom duration, closure RPC paths, fresh busy-slot recheck before booking, and review submission path.
 - Still not verified: browser/Android rendering, live Dev RPC behavior for quick busy blocks, live closure overlap handling, and full end-to-end Customer/Owner workflows. No SQL was executed, no migration was added, and Production was not changed.
 - Latest app source commit: 05574988c35b1ed54cb920bc7e30d1e1a3d37dfb.
+
+- Customer online booking now offers only active services with a genuinely populated, valid listed price. Unpriced services may remain visible in the parlour catalogue as information, but are not selectable for online booking; if no priced services exist, the booking submit action is disabled with a clear localized explanation.
