@@ -65,18 +65,19 @@ Phase 1: click-to-WhatsApp with prefilled enquiry/booking details.
 Phase 2: official WhatsApp Business Platform integration, client-owned number, opt-in templates, owner notifications and reminders.
 Do not promise automated WhatsApp messaging until provider onboarding, consent, templates and webhook security are complete.
 
-## Fresh-environment policy
+## Existing-Dev continuation policy (approved 2027-01-02)
 
-- New Supabase project must be separate from existing Parlour-Saathi-Dev and Production.
-- Never copy secrets, Auth passwords, production PII, or unverified records.
-- Create four fresh test identities only after the new project's Auth and email settings are verified:
-  - Owner 1: rranjikar45+parloursaathi-test@gmail.com → Test Parlour 1
+- Continue development in the existing `Parlour-Saathi-Dev` Supabase project because the account has reached its Free Plan active-project limit and the user does not want to pause, delete, or upgrade any project.
+- Production (`Parlour-Saathi`) remains strictly untouched.
+- Do not reset, recreate, truncate, or bulk-replace Dev data. Preserve all existing Auth users, organizations, parlours, services, customer records, appointments, reviews and confirmed bookings.
+- Keep using the four agreed test identities where they already exist; do not recreate accounts or invent passwords:
+  - Owner 1: rranjikar45+parloursaathi-test@gmail.com → Test Parlour 1 (verify account exists before any mapping)
   - Owner 2: rushir1911+parloursaathi-test2@gmail.com → Test Parlour 2
   - Customer 1: rbr.rs.rushikesh+parloursaathi-test@gmail.com → Test Customer 1
   - Customer 2: ranjanikarrushikesh+parloursaathi-test2@gmail.com → Test Customer 2
-- Keep test accounts separate from any public/production user accounts.
-- Preserve existing Dev and Production projects unchanged.
-- Review every migration against the new project's empty schema; do not bulk-run historical SQL without dependency ordering and a clean-environment preflight.
+- Any new schema, table, function, policy or data change must be additive, explicitly scoped, preflighted read-only, reviewed for dependencies, transaction-safe where possible, and post-verified.
+- Do not run historical SQL files as a batch. The Dev migration README is authoritative for which files were executed, held, or prepared only.
+- If a feature cannot be safely isolated from existing Dev records, stop and design a safe migration rather than modifying or deleting user data.
 
 ## Known migration and data cautions from the previous Dev environment
 
@@ -90,7 +91,7 @@ Do not promise automated WhatsApp messaging until provider onboarding, consent, 
 
 ## Release gates — do not call market-ready until all pass
 
-1. Clean database bootstrap from reviewed migrations in the new Supabase project.
+1. Dev schema and migration-state audit; verify all required functions, grants, RLS policies and constraints without changing existing records.
 2. Auth: four test accounts, strict Owner/Customer mode separation, session persistence, password reset and OTP flows.
 3. RLS/security review: cross-parlour access tests, anonymous access tests, RPC execute grants, storage access.
 4. Customer journey: discover → compare → select service → see real slots → OTP → book → confirmation → history → cancel/review policy.
