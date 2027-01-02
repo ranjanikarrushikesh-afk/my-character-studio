@@ -15095,7 +15095,27 @@
           }
         });
         const signOutBtn = document.getElementById("supaSignOutBtn");
-        if (signOutBtn) signOutBtn.addEventListener("click", () => this.performSignOut());
+        if (signOutBtn) {
+          // Assign the handler directly after each Settings render so a freshly
+          // recreated button always receives the Owner sign-out action.
+          signOutBtn.onclick = async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (signOutBtn.dataset.signingOut === "true") return;
+            signOutBtn.dataset.signingOut = "true";
+            signOutBtn.disabled = true;
+            const originalLabel = signOutBtn.textContent;
+            signOutBtn.textContent = this.t("authCheckingTitle");
+            try {
+              await this.performSignOut();
+            } catch (err) {
+              signOutBtn.dataset.signingOut = "false";
+              signOutBtn.disabled = false;
+              signOutBtn.textContent = originalLabel;
+              this.toast(err?.message || this.t("supaSyncErr"));
+            }
+          };
+        }
         const syncNowBtn = document.getElementById("supaSyncNowBtn");
         if (syncNowBtn) syncNowBtn.addEventListener("click", async () => {
           await this.syncWithSupabase();
