@@ -5795,8 +5795,11 @@
       // and appointment_services (appointment_id, service_id, service_price, duration_minutes).
       async pullOwnerData(parlourId) {
         if(!this.client||!parlourId)throw new Error("Missing parlour connection.");
-        const {data,error}=await this.withTimeout(this.client.rpc("get_owner_parlour_data",{p_parlour_id:parlourId}),this.AUTH_TIMEOUT_MS,"getOwnerParlourData");
-        if(error)throw new Error(`get_owner_parlour_data: ${error.message}`);
+        const isManager = String(this.activeMemberRole || "").toLowerCase() === "manager";
+        const rpcName = isManager ? "get_manager_parlour_data" : "get_owner_parlour_data";
+        const operation = isManager ? "getManagerParlourData" : "getOwnerParlourData";
+        const {data,error}=await this.withTimeout(this.client.rpc(rpcName,{p_parlour_id:parlourId}),this.AUTH_TIMEOUT_MS,operation);
+        if(error)throw new Error(rpcName + ": " + error.message);
         if(!data||typeof data!=="object")throw new Error("Owner dashboard returned an invalid response.");
         return {
           parlour:data.parlour||null,
@@ -7740,20 +7743,31 @@
             this.closeModal();
             resolve(branch || null);
           };
+          const lang = this.state?.language || "en";
+          const workspaceCopy = {
+            en: { title: "Choose a workspace", owner: "Owner Workspace", manager: "Manager Workspace", desc: "Choose the parlour and role you want to work in." },
+            mr: { title: "कार्य क्षेत्र निवडा", owner: "मालक कार्यक्षेत्र", manager: "व्यवस्थापक कार्यक्षेत्र", desc: "तुम्हाला ज्या पार्लरमध्ये काम करायचे आहे ते कार्यक्षेत्र निवडा." },
+            hi: { title: "कार्य क्षेत्र चुनें", owner: "मालिक कार्यक्षेत्र", manager: "मैनेजर कार्यक्षेत्र", desc: "जिस पार्लर में काम करना है, उसका कार्यक्षेत्र चुनें।" }
+          };
+          const copy = workspaceCopy[lang] || workspaceCopy.en;
           const body = `
-            <div class="small muted mb-3">${Utils.esc(this.t("selectBranchDesc"))}</div>
+            <div class="small muted mb-3">${Utils.esc(copy.desc)}</div>
             <div style="display:grid;gap:10px;">
-              ${options.map((branch, index) => `
-                <button type="button" class="btn btn-outline" data-owner-branch-index="${index}" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px;height:auto;">
-                  <strong>${Utils.esc(branch.name || "Parlour branch")}</strong>
-                  <span class="small muted">${Utils.esc(branch.organization_name || "Independent branch")} · ${Utils.esc(String(branch.display_role || branch.role || "").replace(/_/g, " "))}</span>
-                  <span class="small muted">${Utils.esc(branch.status || "draft")}</span>
-                </button>
-              `).join("")}
+              ${options.map((branch, index) => {
+                const role = String(branch.display_role || branch.role || "").toLowerCase().replace(/[ -]+/g, "_");
+                const workspace = ["manager","receptionist","staff"].includes(role) ? copy.manager : copy.owner;
+                return `
+                  <button type="button" class="btn btn-outline" data-owner-branch-index="${index}" style="display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px;height:auto;">
+                    <strong>${Utils.esc(branch.name || "Parlour branch")}</strong>
+                    <span class="small muted">${Utils.esc(workspace)} · ${Utils.esc(branch.organization_name || "Independent parlour")}</span>
+                    <span class="small muted">${Utils.esc(branch.status || "draft")}</span>
+                  </button>
+                `;
+              }).join("")}
             </div>
           `;
           const footer = `<button type="button" class="btn btn-outline" style="width:100%;" id="ownerBranchCancel">${Utils.esc(this.t("close"))}</button>`;
-          this.openModal(this.t("selectBranchTitle"), body, footer);
+          this.openModal(copy.title, body, footer);
           document.querySelectorAll("[data-owner-branch-index]").forEach(button => {
             button.addEventListener("click", () => {
               const index = Number(button.getAttribute("data-owner-branch-index"));
@@ -9487,7 +9501,9 @@
         document.getElementById("heroGreeting").textContent = this.t("greeting");
         const _heroOwnerLabel = String(s.ownerName || "").trim();
         const _heroParlourLabel = String(s.parlourName || "").trim();
-        document.getElementById("heroOwnerName").textContent = _heroOwnerLabel || _heroParlourLabel || "Parlour Saathi";
+        const isManagerWorkspace = String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
+        const managerHeroLabel = ({ en: "Manager Workspace", mr: "व्यवस्थापक कार्यक्षेत्र", hi: "मैनेजर कार्यक्षेत्र" }[this.state?.language || "en"] || "Manager Workspace");
+        document.getElementById("heroOwnerName").textContent = isManagerWorkspace ? managerHeroLabel : (_heroOwnerLabel || _heroParlourLabel || "Parlour Saathi");
         const _heroParlourEl = document.getElementById("heroParlourName");
         if (_heroParlourEl) {
           _heroParlourEl.textContent = "";
