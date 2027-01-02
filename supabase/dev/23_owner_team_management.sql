@@ -117,11 +117,12 @@ begin
     insert into public.parlour_members(parlour_id,user_id,role,is_active,updated_at)
     values(v_invite.parlour_id,new.id,v_invite.role,true,now())
     on conflict(parlour_id,user_id) do update
-      set role=case when public.parlour_members.role='owner' then 'owner' else excluded.role end,
+      set role=excluded.role,
           is_active=true,
           deactivated_at=null,
           deactivated_by=null,
-          updated_at=now();
+          updated_at=now()
+      where public.parlour_members.role<>'owner';
     update public.parlour_member_invites
       set status='accepted',accepted_user_id=new.id,accepted_at=now(),updated_at=now()
       where id=v_invite.id;
@@ -167,11 +168,12 @@ begin
     ),'[]'::jsonb),
     'invites',coalesce((
       select jsonb_agg(jsonb_build_object(
-        'id',i.id,'email',i.invited_email,'role',i.role,'status',i.status,
+        'id',i.id,'email',i.invited_email,'role',i.role,
+        'status',case when i.status='pending' and i.expires_at<=now() then 'expired' else i.status end,
         'created_at',i.created_at,'expires_at',i.expires_at
       ) order by i.created_at desc)
-      from public.parlour_member_invites i
-      where i.parlour_id=p_parlour_id and i.status in ('pending','accepted','revoked','expired')
+      from (select * from public.parlour_member_invites where parlour_id=p_parlour_id order by created_at desc limit 50) i
+      where i.status in ('pending','accepted','revoked','expired')
     ),'[]'::jsonb)
   ) into v_out;
   return v_out;
@@ -241,7 +243,7 @@ as $$
 declare v_uid uuid:=auth.uid(); v_org uuid; v_old_role text;
 begin
   if v_uid is null then raise exception 'Authentication required.'; end if;
-  if p_role not in ('manager','receptionist','staff') then raise exception 'Owner role cannot be assigned or changed through team management.'; end if;
+  if p_role is null or p_role not in ('manager','receptionist','staff') then raise exception 'Owner role cannot be assigned or changed through team management.'; end if;
   select p.organization_id into v_org from public.parlours p
     join public.organizations o on o.id=p.organization_id and o.status='active'
     where p.id=p_parlour_id and p.status<>'suspended';
@@ -284,6 +286,7 @@ begin
     select count(*) into v_active_count from public.parlour_members
       where parlour_id=p_parlour_id and role='owner' and is_active is true;
     if v_active_count<=1 then raise exception 'The last active Branch Owner cannot be deactivated.'; end if;
+    raise exception 'Branch Owner access is protected. Use an audited ownership-transfer workflow.';
   end if;
   update public.parlour_members set is_active=false,deactivated_at=now(),deactivated_by=v_uid,updated_at=now()
     where parlour_id=p_parlour_id and user_id=p_user_id;
@@ -369,7 +372,12 @@ begin
     ])
     and (
       p.prosecdef is not true
-      or not ('search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(p.proconfig,array[]::text[])))
+      or not (
+        case when p.proname='set_parlour_member_invite_updated_at'
+          then 'search_path=pg_catalog, public, pg_temp'=any(coalesce(p.proconfig,array[]::text[]))
+          else 'search_path=pg_catalog, public, auth, pg_temp'=any(coalesce(p.proconfig,array[]::text[]))
+        end
+      )
     );
   if v_bad<>0 then raise exception 'Migration 23 verification failed: % function security/search_path mismatches.',v_bad; end if;
   if has_table_privilege('anon','public.parlour_member_invites','SELECT')
