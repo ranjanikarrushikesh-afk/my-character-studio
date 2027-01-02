@@ -6180,6 +6180,47 @@
         }));
       },
 
+      // CUSTOMER SERVICE DISCOVERY: public allowlisted RPC; requires Dev migration 25.
+      async searchPublicParlourServices(search = "", limit = 100, offset = 0) {
+        if (!this.client) throw new Error("Supabase is not connected.");
+        const term = String(search || "").trim();
+        if (term.length < 2) return [];
+        const { data, error } = await this.client.rpc("search_public_parlour_services", {
+          p_search: term,
+          p_limit: limit,
+          p_offset: offset
+        });
+        if (error) throw new Error(`search_public_parlour_services: ${error.message}`);
+        const grouped = new Map();
+        (Array.isArray(data) ? data : []).forEach(row => {
+          if (!row?.parlour_id || !row?.service_id) return;
+          let item = grouped.get(row.parlour_id);
+          if (!item) {
+            item = {
+              id: row.parlour_id,
+              name: row.parlour_name || "",
+              address: row.address || "",
+              area: row.area || "",
+              city: row.city || "",
+              state: row.state || "",
+              pincode: row.pincode || "",
+              latitude: LocationService.parseCoord(row.latitude, -90, 90),
+              longitude: LocationService.parseCoord(row.longitude, -180, 180),
+              matchedServices: []
+            };
+            grouped.set(row.parlour_id, item);
+          }
+          item.matchedServices.push({
+            id: row.service_id,
+            name: row.service_name || "",
+            description: row.service_description || "",
+            price: Number(row.service_price) || 0,
+            duration: Number(row.duration_minutes) || 30
+          });
+        });
+        return Array.from(grouped.values());
+      },
+
       async listAllPublicParlours(search = "", pageSize = 50, maxPages = 10) {
         const all = [];
         const seen = new Set();
@@ -9733,6 +9774,7 @@
                 <div class="parlour-market-name">${Utils.esc(p.name || "Parlour")}</div>
                 ${areaCity ? `<div class="parlour-loc-meta fw-600">${Utils.esc(areaCity)}${p.pincode ? ` • ${Utils.esc(p.pincode)}` : ""}</div>` : ""}
                 ${addrLine ? `<div class="parlour-market-addr">${Utils.esc(addrLine)}</div>` : ""}
+                ${Array.isArray(p.matchedServices) && p.matchedServices.length ? `<div class="small mt-1" style="line-height:1.45;">${p.matchedServices.slice(0,3).map(service => `<div><span class="fw-600">${Utils.esc(service.name)}</span> · ₹${Utils.money(service.price)} · ${Number(service.duration) || 30} min</div>`).join("")}${p.matchedServices.length > 3 ? `<div class="muted">+${p.matchedServices.length - 3} more matching services</div>` : ""}</div>` : ""}
                 <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;">${distPill}${ratingPill}</div>
               </div>
             </div>
@@ -10063,9 +10105,9 @@
         this.renderCustomerSearch();
         try {
           const list = await SupabaseService.withTimeout(
-            SupabaseService.listAllPublicParlours(cleanQuery, 50, 10),
+            SupabaseService.searchPublicParlourServices(cleanQuery, 100, 0),
             20000,
-            "list_public_parlours_v2"
+            "search_public_parlour_services"
           );
           // Stale-response guard: ignore results from older superseded searches
           if (reqSeq !== this._custSearchSeq) return;
@@ -10104,7 +10146,7 @@
           clearBtn.style.display = this.custSearchQuery.trim() ? "inline-flex" : "none";
         }
         const hintEl = document.getElementById("custSearchHint");
-        if (hintEl) hintEl.innerHTML = `<span>${Utils.esc(this.t("custSearchHint"))}</span>`;
+        if (hintEl) hintEl.innerHTML = `<span>Search active services across published parlours. Results show matching service names and listed prices; availability is checked only after you select a parlour and date.</span>`;
         this.renderCustomerLocationBar("custSearch");
 
         if (this.custSearchLoading) {
