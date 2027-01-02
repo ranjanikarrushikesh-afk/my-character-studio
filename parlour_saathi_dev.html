@@ -11459,7 +11459,7 @@
               nearbyBtn.style.marginTop = "8px";
               nearbyBtn.textContent = this.t("custFindNearbyAlternative");
               nearbyBtn.addEventListener("click", () => {
-                const query = selectedServices.map(item => item.name).filter(Boolean).slice(0, 2).join(" ") || this.custSearchQuery;
+                const query = selectedServices.find(item => item.name)?.name || this.custSearchQuery;
                 this.closeModal();
                 this.custSearchQuery = query;
                 const searchInput = document.getElementById("custSearchInput");
