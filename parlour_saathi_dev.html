@@ -8509,6 +8509,7 @@
         const fab = document.getElementById("fabNewBooking");
         if (fab) fab.classList.toggle("hidden", isCust || nextNav === "parlour");
         this.renderAll();
+        this.renderOwnerDataStatus();
         window.scrollTo({ top: 0, behavior: "auto" });
       },
 
