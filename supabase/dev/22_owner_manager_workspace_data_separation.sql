@@ -1,0 +1,173 @@
+-- Parlour Saathi / Dev only
+-- Migration 22: separate Owner and Manager dashboard read permissions.
+-- Apply ONLY after Migration 09 has been executed in Parlour-Saathi-Dev.
+-- No existing rows, memberships, bookings, services, or Storage objects are changed.
+-- Manager reads are restricted to branch operations; Owner RPC remains owner/admin only.
+
+begin;
+set local search_path = pg_catalog, public, auth, pg_temp;
+set local lock_timeout = '5s';
+set local statement_timeout = '60s';
+
+do $preflight$
+declare v_def text;
+begin
+  if to_regprocedure('public.get_owner_parlour_data(uuid)') is null
+     or to_regprocedure('public.has_parlour_role(uuid,text[])') is null
+     or to_regprocedure('public.has_organization_role(uuid,text[])') is null then
+    raise exception 'Migration 22 preflight failed: audited Owner dashboard RPC or authorization helpers are missing.';
+  end if;
+  select pg_get_functiondef('public.get_owner_parlour_data(uuid)'::regprocedure) into v_def;
+  if position('receptionist' in lower(v_def)) > 0
+     or position('manager' in lower(v_def)) = 0 then
+    raise exception 'Migration 22 requires Migration 09 first: expected the audited Owner/Manager dashboard function without receptionist access.';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='customers' and column_name='phone'
+  ) then
+    raise exception 'Migration 22 preflight failed: customers.phone is missing.';
+  end if;
+end
+$preflight$;
+
+-- The full dashboard payload is now strictly for branch owners and organization owners/admins.
+create or replace function public.get_owner_parlour_data(p_parlour_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, auth, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_org uuid;
+  v_out jsonb;
+begin
+  if v_uid is null then raise exception 'Authentication required.'; end if;
+
+  select p.organization_id into v_org
+  from public.parlours p
+  join public.organizations o on o.id=p.organization_id and o.status='active'
+  where p.id=p_parlour_id and p.status<>'suspended';
+  if not found or v_org is null then raise exception 'Parlour not found or unavailable.'; end if;
+
+  if not (
+    public.has_organization_role(v_org,array['org_owner','org_admin']::text[])
+    or public.has_parlour_role(p_parlour_id,array['owner']::text[])
+  ) then
+    raise exception 'Owner workspace access is required.';
+  end if;
+
+  select jsonb_build_object(
+    'parlour',(select to_jsonb(p) from public.parlours p where p.id=p_parlour_id),
+    'businessHours',coalesce((select jsonb_agg(to_jsonb(h) order by h.day_of_week) from public.business_hours h where h.parlour_id=p_parlour_id),'[]'::jsonb),
+    'services',coalesce((select jsonb_agg(to_jsonb(s) order by s.created_at,s.id) from public.services s where s.parlour_id=p_parlour_id),'[]'::jsonb),
+    'customers',coalesce((select jsonb_agg(to_jsonb(c) order by c.created_at desc) from public.customers c where c.parlour_id=p_parlour_id),'[]'::jsonb),
+    'appointments',coalesce((select jsonb_agg(to_jsonb(a) order by a.appointment_date desc,a.start_time) from public.appointments a where a.parlour_id=p_parlour_id),'[]'::jsonb),
+    'appointmentServices',coalesce((select jsonb_agg(to_jsonb(x)) from public.appointment_services x join public.appointments a on a.id=x.appointment_id where a.parlour_id=p_parlour_id),'[]'::jsonb),
+    'loaded',jsonb_build_object('parlour',true,'businessHours',true,'services',true,'customers',true,'appointments',true,'appointmentServices',true),
+    'errors',jsonb_build_object()
+  ) into v_out;
+  return v_out;
+end
+$$;
+
+-- A Manager receives operational fields only; no owner profile, owner settings,
+-- publication metadata, customer notes, or customer auth identifiers are returned.
+create or replace function public.get_manager_parlour_data(p_parlour_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public, auth, pg_temp
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_org uuid;
+  v_out jsonb;
+begin
+  if v_uid is null then raise exception 'Authentication required.'; end if;
+
+  select p.organization_id into v_org
+  from public.parlours p
+  join public.organizations o on o.id=p.organization_id and o.status='active'
+  where p.id=p_parlour_id and p.status<>'suspended';
+  if not found or v_org is null then raise exception 'Parlour not found or unavailable.'; end if;
+
+  if not public.has_parlour_role(p_parlour_id,array['manager']::text[]) then
+    raise exception 'Manager workspace access is required.';
+  end if;
+
+  select jsonb_build_object(
+    'parlour',(
+      select jsonb_build_object(
+        'id',p.id,'name',p.name,'phone',p.phone,'whatsapp_number',p.whatsapp_number,
+        'logo_url',p.logo_url,'address',p.address,'area',p.area,'city',p.city,
+        'state',p.state,'pincode',p.pincode,'latitude',p.latitude,'longitude',p.longitude,
+        'default_duration',p.default_duration,'auto_generate_slots',p.auto_generate_slots,'slots',p.slots
+      ) from public.parlours p where p.id=p_parlour_id
+    ),
+    'businessHours',coalesce((select jsonb_agg(to_jsonb(h) order by h.day_of_week) from public.business_hours h where h.parlour_id=p_parlour_id),'[]'::jsonb),
+    'services',coalesce((select jsonb_agg(to_jsonb(s) order by s.created_at,s.id) from public.services s where s.parlour_id=p_parlour_id),'[]'::jsonb),
+    'customers',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',c.id,'parlour_id',c.parlour_id,'name',c.name,'phone',c.phone,'created_at',c.created_at
+      ) order by c.created_at desc)
+      from public.customers c where c.parlour_id=p_parlour_id
+    ),'[]'::jsonb),
+    'appointments',coalesce((
+      select jsonb_agg(to_jsonb(a) - 'customer_user_id' order by a.appointment_date desc,a.start_time)
+      from public.appointments a where a.parlour_id=p_parlour_id
+    ),'[]'::jsonb),
+    'appointmentServices',coalesce((
+      select jsonb_agg(to_jsonb(x))
+      from public.appointment_services x
+      join public.appointments a on a.id=x.appointment_id
+      where a.parlour_id=p_parlour_id
+    ),'[]'::jsonb),
+    'loaded',jsonb_build_object('parlour',true,'businessHours',true,'services',true,'customers',true,'appointments',true,'appointmentServices',true),
+    'errors',jsonb_build_object()
+  ) into v_out;
+  return v_out;
+end
+$$;
+
+revoke all on function public.get_owner_parlour_data(uuid) from public,anon,authenticated;
+revoke all on function public.get_manager_parlour_data(uuid) from public,anon,authenticated;
+grant execute on function public.get_owner_parlour_data(uuid) to authenticated;
+grant execute on function public.get_manager_parlour_data(uuid) to authenticated;
+
+comment on function public.get_owner_parlour_data(uuid) is
+'Owner workspace dashboard payload. Only branch owners and organization owners/admins may read the full business payload.';
+comment on function public.get_manager_parlour_data(uuid) is
+'Manager workspace operational payload. Returns limited branch operations data and excludes owner settings, publication metadata, customer notes and customer auth identifiers.';
+
+do $verify$
+declare v_owner_def text; v_manager_def text; v_bad int;
+begin
+  select pg_get_functiondef('public.get_owner_parlour_data(uuid)'::regprocedure) into v_owner_def;
+  select pg_get_functiondef('public.get_manager_parlour_data(uuid)'::regprocedure) into v_manager_def;
+  if position('array[''owner'']' in lower(v_owner_def))=0
+     or position('manager' in lower(v_owner_def))>0 then
+    raise exception 'Migration 22 verification failed: Owner RPC is not owner-only.';
+  end if;
+  if position('array[''manager'']' in lower(v_manager_def))=0 then
+    raise exception 'Migration 22 verification failed: Manager RPC does not enforce branch Manager membership.';
+  end if;
+  select count(*) into v_bad
+  from pg_proc p
+  join pg_namespace n on n.oid=p.pronamespace
+  where n.nspname='public'
+    and p.proname in ('get_owner_parlour_data','get_manager_parlour_data')
+    and (
+      p.prosecdef is not true
+      or p.proconfig is null
+      or not ('search_path=pg_catalog, public, auth, pg_temp'=any(p.proconfig))
+      or has_function_privilege('anon',p.oid,'EXECUTE')
+      or has_function_privilege('public',p.oid,'EXECUTE')
+      or not has_function_privilege('authenticated',p.oid,'EXECUTE')
+    );
+  if v_bad<>0 then raise exception 'Migration 22 verification failed: % RPC security/ACL mismatches.',v_bad; end if;
+end
+$verify$;
+
+commit;
