@@ -389,10 +389,37 @@ begin
      or has_table_privilege('authenticated','public.parlour_members','DELETE') then
     raise exception 'Migration 23 verification failed: direct browser table access remains.';
   end if;
-  if not has_function_privilege('authenticated','public.get_owner_team_members(uuid)','EXECUTE')
-     or not has_function_privilege('authenticated','public.invite_branch_member(uuid,text,text)','EXECUTE')
-     or has_function_privilege('anon','public.get_owner_team_members(uuid)','EXECUTE') then
-    raise exception 'Migration 23 verification failed: authenticated-only RPC grants are incorrect.';
+  if exists (
+    select 1
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and p.proname=any(array[
+        'get_owner_team_members','invite_branch_member','change_branch_member_role',
+        'deactivate_branch_member','reactivate_branch_member','revoke_branch_member_invite',
+        'accept_pending_parlour_invites','set_parlour_member_invite_updated_at'
+      ])
+      and (
+        has_function_privilege('anon',p.oid,'EXECUTE')
+        or exists(select 1 from aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) ax where ax.grantee=0 and ax.privilege_type='EXECUTE')
+      )
+  ) then
+    raise exception 'Migration 23 verification failed: anon or PUBLIC can execute a team RPC/trigger function.';
+  end if;
+  if exists (
+    select 1
+    from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname='public'
+      and p.proname=any(array[
+        'get_owner_team_members','invite_branch_member','change_branch_member_role',
+        'deactivate_branch_member','reactivate_branch_member','revoke_branch_member_invite'
+      ])
+      and not has_function_privilege('authenticated',p.oid,'EXECUTE')
+  ) then
+    raise exception 'Migration 23 verification failed: authenticated team RPC grants are incomplete.';
+  end if;
+  if has_function_privilege('authenticated','public.accept_pending_parlour_invites()','EXECUTE')
+     or has_function_privilege('authenticated','public.set_parlour_member_invite_updated_at()','EXECUTE') then
+    raise exception 'Migration 23 verification failed: trigger functions must not be browser-executable.';
   end if;
   if not exists (
     select 1 from pg_trigger t
