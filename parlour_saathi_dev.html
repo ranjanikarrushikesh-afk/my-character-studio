@@ -13712,7 +13712,7 @@
           hi: { title:"बंद दिन और समय", sub:"पार्लर बंद होने पर नई बुकिंग रोकें।", date:"तारीख", full:"पूरा दिन", partial:"विशेष समय", from:"से", to:"तक", reason:"कारण (वैकल्पिक)", save:"यह समय बंद करें", list:"मौजूदा बंद समय", empty:"अभी कोई बंद समय नहीं है।", loading:"लोड हो रहा है…", remove:"हटाएं", done:"बंद समय सेव हुआ।", removed:"बंद समय हटाया गया।" }
         }[lang] || {};
         const parlourId = SupabaseService.activeParlourId;
-        if (!SupabaseService.client || !SupabaseService.session || !parlourId || SupabaseService.userRole !== "owner" || String(SupabaseService.activeMemberRole || "").toLowerCase() !== "owner") {
+        if (!SupabaseService.client || !SupabaseService.session || !parlourId || SupabaseService.userRole !== "owner" || !["owner", "org_owner", "org_admin"].includes(String(SupabaseService.activeMemberRole || "").toLowerCase())) {
           root.innerHTML = '<div class="card">Only the parlour owner can manage closures.</div>';
           return;
         }
