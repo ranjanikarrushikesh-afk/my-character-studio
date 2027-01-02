@@ -2539,6 +2539,7 @@
             <div class="small muted mt-2" id="authHintText" style="text-align:center;"></div>
             <button type="button" class="btn btn-link btn-full mt-2" id="authForgotPasswordBtn">Forgot password?</button>
             </div>
+            <button type="button" class="btn btn-outline btn-full mt-2" id="authBrowseGuestBtn"></button>
             <div id="authRecoveryPanel" style="display:none;">
               <h3 id="authRecoveryTitle">Reset your password</h3>
               <p class="small muted" id="authRecoveryDescription">Choose a new password for your account.</p>
@@ -6552,6 +6553,7 @@
     const App = {
       state: null,
       authGateState: "checking",
+      isGuestBrowsing: false,
       authMode: "signin",
       custSearchQuery: "",
       _custSearchSeq: 0,
@@ -6595,7 +6597,7 @@
       _authSubmitting: false,
       _authAttemptId: 0,
       isCustomerMode() {
-        return SupabaseService.userRole === "customer";
+        return this.isGuestBrowsing || SupabaseService.userRole === "customer";
       },
       isCustomerAuthenticated() {
         return Boolean(SupabaseService.client && SupabaseService.session && SupabaseService.userRole === "customer");
@@ -7244,6 +7246,7 @@
       },
 
       showAuthScreen(message = "", isOk = false, expandCloud = false) {
+        this.isGuestBrowsing = false;
         this.authGateState = "signed_out";
         const shell = document.getElementById("appShell");
         if (shell) { shell.classList.add("auth-gated"); shell.classList.remove("role-owner", "role-customer"); }
@@ -8622,6 +8625,7 @@
       },
 
       enterAuthenticatedApp(targetNav = null) {
+        this.isGuestBrowsing = false;
         const isCust = this.isCustomerMode();
         const isManager = !isCust && String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
         if (!isCust && (!SupabaseService.session || !SupabaseService.activeParlourId || !SupabaseService.capabilities?.hasParlourAccess)) {
@@ -9600,13 +9604,13 @@
         document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
           el.placeholder = this.t(el.getAttribute("data-i18n-placeholder"));
         });
-        if (this.authGateState !== "authenticated") {
+        if (this.authGateState !== "authenticated" && this.authGateState !== "guest") {
           this.renderAuthScreen();
         }
       },
 
       renderAll() {
-        if (this.authGateState !== "authenticated") {
+        if (this.authGateState !== "authenticated" && this.authGateState !== "guest") {
           this.renderAuthScreen();
           return;
         }
