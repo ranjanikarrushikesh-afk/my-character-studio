@@ -73,4 +73,5 @@
 - Grants execution to anon/authenticated only; removes PUBLIC execute and changes no table grants, RLS policies, Storage objects or existing rows.
 - The migration has not been run in Dev or Production. Do not run it in Production. Before Dev execution, review the complete SQL and confirm the schema preflight matches the current Dev schema. The frontend must not rely on this RPC until Dev verification succeeds.
 - Customer search labels and the service-first hint are localized in English, Marathi and Hindi. A missing service price is displayed as “Price not listed” (localized), not incorrectly shown as ₹0.
+- If the new RPC has not yet reached the database schema cache, Customer Search shows a localized temporary-unavailable message instead of exposing a raw PostgREST error. Other RPC failures remain visible for diagnosis.
 - Migration 25 preflight checks the organization lifecycle columns and the numeric/integer types used by its RPC return contract; post-create verification checks the postgres owner, set-returning shape, stable SECURITY DEFINER configuration, fixed search_path, public lifecycle filters and explicit execute ACLs.
