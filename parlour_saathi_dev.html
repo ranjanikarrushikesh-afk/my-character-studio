@@ -1787,13 +1787,30 @@
     }
 
     /* Phase 2: Role-Based UI Separation & Customer Experience */
-    .app-shell.role-owner .customer-only {
+    .app-shell.role-owner .customer-only,
+    .app-shell.role-manager .customer-only {
       display: none !important;
     }
 
     .app-shell.role-customer .owner-only {
       display: none !important;
     }
+
+    .app-shell.role-manager #dashboardStats,
+    .app-shell.role-manager #setupChecklistBanner,
+    .app-shell.role-manager #quickActionsHead,
+    .app-shell.role-manager #quickActionsGrid,
+    .app-shell.role-manager #ownerBottomNav [data-nav="customers"],
+    .app-shell.role-manager #parlourSubTabs [data-sub="whatsapp"],
+    .app-shell.role-manager #parlourSubTabs [data-sub="settings"] {
+      display: none !important;
+    }
+    .manager-only { display: none; }
+    .app-shell.role-manager .manager-only { display: block; }
+    .manager-dashboard-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin:12px 0 18px; }
+    .manager-dashboard-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md); padding:14px; box-shadow:var(--shadow-sm); }
+    .manager-dashboard-value { font-size:22px; font-weight:800; color:var(--primary-dark); }
+    .manager-dashboard-label { font-size:11px; color:var(--text-muted); font-weight:600; }
 
     .auth-continue-card {
       display: block;
@@ -2563,8 +2580,15 @@
 
         <div id="setupChecklistBanner"></div>
         <div class="stats-grid-5" id="dashboardStats"></div>
+        <div class="manager-only" id="managerDashboard">
+          <div class="manager-dashboard-card">
+            <strong id="managerWorkspaceTitle">Manager Workspace</strong>
+            <div class="small muted" id="managerWorkspaceDescription">Daily operations for your assigned parlour.</div>
+          </div>
+          <div class="manager-dashboard-grid" id="managerDashboardStats"></div>
+        </div>
 
-        <div class="section-head">
+        <div class="section-head" id="quickActionsHead">
           <h2 class="section-title" data-i18n="quickActions">Quick Actions</h2>
         </div>
         <div class="quick-grid" id="quickActionsGrid"></div>
@@ -8391,6 +8415,7 @@
 
       enterAuthenticatedApp(targetNav = null) {
         const isCust = this.isCustomerMode();
+        const isManager = !isCust && String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
         if (!isCust && (!SupabaseService.session || !SupabaseService.activeParlourId || !SupabaseService.capabilities?.hasOwner)) {
           this.showAuthScreen(this.t("supaNoMemberErr"), false, false);
           return;
@@ -8405,11 +8430,14 @@
           shell.classList.remove("auth-gated");
           shell.classList.toggle("role-customer", isCust);
           shell.classList.toggle("role-owner", !isCust);
+          shell.classList.toggle("role-manager", isManager);
         }
         const ownerTabs = ["home", "bookings", "customers", "parlour"];
+        const managerTabs = ["home", "bookings", "parlour"];
         const custTabs = ["cust-explore", "cust-search", "cust-bookings", "cust-profile"];
-        const allowed = isCust ? custTabs : ownerTabs;
+        const allowed = isCust ? custTabs : (isManager ? managerTabs : ownerTabs);
         const defaultNav = isCust ? "cust-explore" : "home";
+        if (isManager) this.activeParlourSub = "services";
         const nextNav = (targetNav && allowed.includes(targetNav)) ? targetNav : defaultNav;
         this.activeNav = nextNav;
         document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -9088,9 +9116,10 @@
           sheet.setAttribute("role", "dialog");
           sheet.setAttribute("aria-modal", "true");
           const heading = document.createElement("h2");
-          heading.textContent = this.t("selectBranchTitle");
+          const lang = this.state?.language || "en";
+          heading.textContent = ({ en: "Choose a workspace", mr: "कार्य क्षेत्र निवडा", hi: "कार्य क्षेत्र चुनें" }[lang] || "Choose a workspace");
           const description = document.createElement("p");
-          description.textContent = this.t("selectBranchDesc");
+          description.textContent = ({ en: "Each parlour opens separately with the permissions assigned to your account.", mr: "प्रत्येक पार्लर तुमच्या खात्याला दिलेल्या अधिकारांनुसार स्वतंत्र उघडेल.", hi: "हर पार्लर आपके खाते को दी गई अनुमति के अनुसार अलग खुलेगा।" }[lang] || "Each parlour opens separately with the permissions assigned to your account.");
           const list = document.createElement("div");
           list.className = "branch-picker-list";
           branches.forEach(branch => {
@@ -9106,7 +9135,13 @@
               mr: { manager: "व्यवस्थापक", owner: "शाखा मालक", branch_owner: "शाखा मालक", org_owner: "संस्था मालक", organization_owner: "संस्था मालक", org_admin: "संस्था प्रशासक", organization_admin: "संस्था प्रशासक" },
               hi: { manager: "प्रबंधक", owner: "शाखा मालिक", branch_owner: "शाखा मालिक", org_owner: "संगठन मालिक", organization_owner: "संगठन मालिक", org_admin: "संगठन प्रशासक", organization_admin: "संगठन प्रशासक" }
             };
-            role.textContent = roleLabels[this.state.language]?.[roleKey] || String(branch.role || "");
+            const workspaceRole = ["manager","receptionist","staff"].includes(roleKey) ? "manager" : "owner";
+            const workspaceLabels = {
+              en: { owner: "Owner Workspace", manager: "Manager Workspace" },
+              mr: { owner: "मालक कार्यक्षेत्र", manager: "व्यवस्थापक कार्यक्षेत्र" },
+              hi: { owner: "मालिक कार्यक्षेत्र", manager: "मैनेजर कार्यक्षेत्र" }
+            };
+            role.textContent = workspaceLabels[this.state.language]?.[workspaceRole] || workspaceLabels.en[workspaceRole];
             name.className = "branch-picker-name";
             name.textContent = branchName;
             const meta = document.createElement("span");
@@ -9284,9 +9319,11 @@
 
       switchNav(nav) {
         const isCust = this.isCustomerMode();
+        const isManager = !isCust && String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
         const ownerTabs = ["home", "bookings", "customers", "parlour"];
+        const managerTabs = ["home", "bookings", "parlour"];
         const custTabs = ["cust-explore", "cust-search", "cust-bookings", "cust-profile"];
-        const allowed = isCust ? custTabs : ownerTabs;
+        const allowed = isCust ? custTabs : (isManager ? managerTabs : ownerTabs);
         const safeNav = allowed.includes(nav) ? nav : (isCust ? "cust-explore" : "home");
         this.activeNav = safeNav;
         document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -9305,6 +9342,8 @@
       },
 
       switchParlourSub(sub) {
+        const isManager = String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
+        if (isManager && sub !== "services") sub = "services";
         this.activeParlourSub = sub;
         document.querySelectorAll("#parlourSubTabs .seg-btn").forEach(b => {
           b.classList.toggle("active", b.dataset.sub === sub);
@@ -9368,11 +9407,35 @@
           return;
         }
         this.renderDashboard();
+        if (String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager") this.renderManagerDashboard();
         this.renderBookings();
-        this.renderCustomers();
+        if (String(SupabaseService.activeMemberRole || "").toLowerCase() !== "manager") this.renderCustomers();
         this.renderServices();
-        if (this.activeParlourSub === "whatsapp") this.renderWhatsAppSection();
-        if (this.activeParlourSub === "settings") this.renderSettingsSection();
+        if (this.activeParlourSub === "whatsapp" && String(SupabaseService.activeMemberRole || "").toLowerCase() !== "manager") this.renderWhatsAppSection();
+        if (this.activeParlourSub === "settings" && String(SupabaseService.activeMemberRole || "").toLowerCase() !== "manager") this.renderSettingsSection();
+      },
+
+      renderManagerDashboard() {
+        const statsEl = document.getElementById("managerDashboardStats");
+        const titleEl = document.getElementById("managerWorkspaceTitle");
+        const descEl = document.getElementById("managerWorkspaceDescription");
+        if (!statsEl) return;
+        const lang = this.state?.language || "en";
+        const copy = {
+          en: { title: "Manager Workspace", desc: "Daily operations for your assigned parlour.", today: "Today's bookings", pending: "Pending", confirmed: "Confirmed" },
+          mr: { title: "व्यवस्थापक कार्यक्षेत्र", desc: "तुम्हाला नेमून दिलेल्या पार्लरचे रोजचे काम.", today: "आजच्या बुकिंग्स", pending: "प्रलंबित", confirmed: "निश्चित" },
+          hi: { title: "मैनेजर कार्यक्षेत्र", desc: "आपको सौंपे गए पार्लर का दैनिक काम।", today: "आज की बुकिंग", pending: "लंबित", confirmed: "पुष्ट" }
+        };
+        const t = copy[lang] || copy.en;
+        if (titleEl) titleEl.textContent = t.title;
+        if (descEl) descEl.textContent = t.desc;
+        const today = this.getIndiaNowParts().date;
+        const appointments = Array.isArray(this.state?.appointments) ? this.state.appointments : [];
+        const todays = appointments.filter(a => String(a?.date || "").slice(0,10) === today && String(a?.status || "").toLowerCase() !== "cancelled");
+        const pending = todays.filter(a => String(a?.status || "").toLowerCase() === "pending").length;
+        const confirmed = todays.filter(a => String(a?.status || "").toLowerCase() === "confirmed").length;
+        statsEl.innerHTML = [[todays.length,t.today],[pending,t.pending],[confirmed,t.confirmed]]
+          .map(item => "<div class='manager-dashboard-card'><div class='manager-dashboard-value'>" + Number(item[0]) + "</div><div class='manager-dashboard-label'>" + Utils.esc(item[1]) + "</div></div>").join("");
       },
 
       renderHeader() {
@@ -9389,10 +9452,23 @@
           const branches = Array.isArray(SupabaseService.capabilities?.ownerBranches) ? SupabaseService.capabilities.ownerBranches : [];
           const showSwitcher = !isCust && branches.length > 1;
           branchSwitcher.style.display = showSwitcher ? "inline-flex" : "none";
-          branchSwitcher.setAttribute("aria-label", this.t("branchSwitcherLabel"));
           const activeBranch = branches.find(branch => branch.parlour_id === SupabaseService.activeParlourId) || branches[0];
+          const lang = this.state?.language || "en";
+          const role = String(activeBranch?.role || "").toLowerCase();
+          const roleLabel = role === "manager"
+            ? ({ en: "Manager", mr: "व्यवस्थापक", hi: "प्रबंधक" }[lang] || "Manager")
+            : ({ en: "Owner", mr: "मालक", hi: "मालिक" }[lang] || "Owner");
+          branchSwitcher.setAttribute("aria-label", lang === "mr" ? "कार्य क्षेत्र बदला" : lang === "hi" ? "कार्य क्षेत्र बदलें" : "Switch workspace");
           const branchText = document.getElementById("branchSwitcherText");
-          if (branchText && activeBranch) branchText.textContent = String(activeBranch.name || activeBranch.organization_name || this.t("branchSwitcherLabel"));
+          if (branchText && activeBranch) branchText.textContent = String(activeBranch.name || activeBranch.organization_name || this.t("branchSwitcherLabel")) + " · " + roleLabel;
+        }
+        const shell = document.getElementById("appShell");
+        const isManager = !isCust && String(SupabaseService.activeMemberRole || "").toLowerCase() === "manager";
+        if (shell) shell.classList.toggle("role-manager", isManager);
+        const servicesNavLabel = document.querySelector('#ownerBottomNav [data-nav="parlour"] [data-i18n="navParlour"]');
+        if (servicesNavLabel) servicesNavLabel.textContent = isManager
+          ? ({ en: "Services", mr: "सेवा", hi: "सेवाएँ" }[this.state?.language || "en"] || "Services")
+          : this.t("navParlour");
         }
         if (isCust) {
           if (logoEl) logoEl.innerHTML = Icons.logo;
