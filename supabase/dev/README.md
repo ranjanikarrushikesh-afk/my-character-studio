@@ -97,3 +97,10 @@ The branch now tracks the recovered SQL source files, but this does not prove a 
 - RLS is enabled; browser roles receive no direct table privileges and there are no table policies. Authenticated-only SECURITY DEFINER RPCs add, remove and list the signed-in customer's favourites. Add/list only expose parlours that are published and belong to an active organization (or have no organization).
 - Duplicate saves are idempotent; remove is scoped to `auth.uid()`; guest/anonymous use is denied. No existing rows or booking data are changed.
 - This draft has not been executed. Before execution, review the SQL against the current Dev role/default-privilege setup and test the migration's postconditions. Do not run against Production.
+
+
+### Customer favourites frontend integration (source only)
+
+- Customer marketplace cards now include a heart control. Authenticated Customer mode uses the three Migration 28 RPC wrappers; guest/unauthenticated clicks route to Customer sign-in rather than writing locally.
+- Customer Profile includes a Saved Parlours section with refresh, open-details and remove actions. Favourite IDs are loaded for the signed-in customer and used to render saved/unsaved heart state. EN/MR/HI copy added.
+- This frontend expects Migration 28 to be executed in Dev first. Until then, RPC calls will return a missing-function error; do not treat the feature as live. No browser or live Supabase test has been run.
