@@ -116,3 +116,10 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 
 - **Rebooking UX refinement:** when a completed appointment contains service IDs that are no longer present in the current active/priced catalogue, the booking modal now explains (in EN/MR/HI) that those services are unavailable and asks the customer to choose from the current list. The app does not silently imply the old service remains bookable.
 - **Post-fix static validation:** the full non-empty inline app script was recompiled after the syntax repair and after the rebooking note change; both checks passed. This remains static validation only. No browser, Android, or live Dev Supabase execution has been performed.
+
+
+## Customer favourites — design progress (2027-01-02)
+
+- User-provided Dev schema output confirms there is no existing favourites/favorites table among the targeted objects. `parlours` has RLS enabled and no policies were returned by the diagnostic; public discovery continues through the existing field-limited SECURITY DEFINER listing/catalogue RPCs.
+- Added source-only draft `supabase/dev/28_customer_favourites_DRAFT_NOT_EXECUTED.sql` on `parlour-saathi-market-ready`. It defines a per-authenticated-user/per-parlour favourite relation, authenticated-only add/remove/list RPCs, published/active-organization checks, and no direct browser table grants. It is explicitly NOT EXECUTED.
+- No Dev SQL, customer records, parlour records, appointments, reviews, Auth users, or Production resources were changed by this source commit. Frontend integration and live database execution/verification remain pending.
