@@ -9854,24 +9854,33 @@
         });
       },
 
-      loadCustomerReviewSummaries(parlourIds) {
-        const ids = [...new Set((Array.isArray(parlourIds) ? parlourIds : []).filter(id => SupabaseService.isUuid(id)))].slice(0, 12);
-        ids.forEach(parlourId => {
-          if (Object.prototype.hasOwnProperty.call(this.publicReviewsByParlour, parlourId) || this.publicReviewLoads[parlourId]) return;
-          this.publicReviewLoads[parlourId] = true;
-          SupabaseService.getPublicParlourReviews(parlourId).then(rows => {
-            this.publicReviewsByParlour[parlourId] = Array.isArray(rows) ? rows : [];
-          }).catch(() => {
-            // Cache an empty result for this render cycle to avoid an automatic retry loop.
-            this.publicReviewsByParlour[parlourId] = [];
-          }).finally(() => {
-            delete this.publicReviewLoads[parlourId];
-            if (this.isCustomerMode()) {
-              if (this.activeNav === "cust-explore") this.renderCustomerExplore();
-              else if (this.activeNav === "cust-search") this.renderCustomerSearch();
+      async loadCustomerReviewSummaries(parlourIds) {
+        const ids = [...new Set((Array.isArray(parlourIds) ? parlourIds : []).filter(id => SupabaseService.isUuid(id)))];
+        const pending = ids.filter(id =>
+          !Object.prototype.hasOwnProperty.call(this.publicReviewsByParlour, id) && !this.publicReviewLoads[id]
+        );
+        if (!pending.length) return;
+        pending.forEach(id => { this.publicReviewLoads[id] = true; });
+        let cursor = 0;
+        const worker = async () => {
+          while (cursor < pending.length) {
+            const id = pending[cursor++];
+            try {
+              const rows = await SupabaseService.getPublicParlourReviews(id);
+              this.publicReviewsByParlour[id] = Array.isArray(rows) ? rows : [];
+            } catch {
+              // Do not fabricate ratings; cache failure for this runtime to avoid retry loops.
+              this.publicReviewsByParlour[id] = [];
+            } finally {
+              delete this.publicReviewLoads[id];
             }
-          });
-        });
+          }
+        };
+        await Promise.all(Array.from({ length: Math.min(4, pending.length) }, () => worker()));
+        if (this.isCustomerMode()) {
+          if (this.activeNav === "cust-explore") this.renderCustomerExplore();
+          else if (this.activeNav === "cust-search") this.renderCustomerSearch();
+        }
       },
 
       renderParlourReviewsSectionHTML(reviews) {
@@ -10294,7 +10303,7 @@
           });
         });
 
-        const today = Utils.todayISO();
+        const today = this.getIndiaNowParts().date;
         const filtered = (this.customerAppointments || []).filter(a => {
           if (this.custBookingFilter === "upcoming") return a.date >= today && (a.status === "pending" || a.status === "confirmed");
           if (this.custBookingFilter === "completed") return a.status === "completed";
@@ -10411,8 +10420,18 @@
           });
         });
         document.getElementById("custProfileRefreshBtn").addEventListener("click", async () => {
-          await Promise.allSettled([this.refreshCustomerParlours(), this.refreshCustomerAppointments()]);
-          this.toast(this.t("supaSyncOk"));
+          const btn = document.getElementById("custProfileRefreshBtn");
+          if (btn) btn.disabled = true;
+          const results = await Promise.allSettled([this.refreshCustomerParlours(), this.refreshCustomerAppointments()]);
+          const failed = results.filter(result => result.status === "rejected");
+          if (btn) btn.disabled = false;
+          if (failed.length || this.customerParloursError || this.customerAppointmentsError) {
+            const messages = failed.map(result => result.reason?.message || String(result.reason));
+            this.toast(messages[0] || this.customerParloursError || this.customerAppointmentsError || this.t("supaSyncErr"));
+          } else {
+            this.toast(this.t("supaSyncOk"));
+          }
+          this.renderCustomerProfile();
         });
         document.getElementById("custProfileSignOutBtn").addEventListener("click", () => this.performSignOut());
       },
