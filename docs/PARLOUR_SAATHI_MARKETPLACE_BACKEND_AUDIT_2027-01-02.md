@@ -123,3 +123,12 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 - User-provided Dev schema output confirms there is no existing favourites/favorites table among the targeted objects. `parlours` has RLS enabled and no policies were returned by the diagnostic; public discovery continues through the existing field-limited SECURITY DEFINER listing/catalogue RPCs.
 - Added source-only draft `supabase/dev/28_customer_favourites_DRAFT_NOT_EXECUTED.sql` on `parlour-saathi-market-ready`. It defines a per-authenticated-user/per-parlour favourite relation, authenticated-only add/remove/list RPCs, published/active-organization checks, and no direct browser table grants. It is explicitly NOT EXECUTED.
 - No Dev SQL, customer records, parlour records, appointments, reviews, Auth users, or Production resources were changed by this source commit. Frontend integration and live database execution/verification remain pending.
+
+
+## Customer favourites frontend integration (2027-01-02)
+
+- Added authenticated-only Supabase RPC wrappers for list/add/remove favourites; no direct table access.
+- Marketplace cards include a 44px-minimum heart control; guest clicks request Customer sign-in. Customer Profile has a Saved Parlours panel with refresh, open-details, and remove actions. Favourite state is loaded for authenticated customers and localized in EN/MR/HI.
+- Source commit: `dd62ca84e4dc2742e7269ce5013645f76430a274` plus lazy-load follow-up `39a4c7ef4cf0de6e6ac9d0117d256a685ec3d9c4`.
+- Static source inspection confirms one inline script and presence of the UI/RPC/localization/auth-gate paths. No browser parse, browser render, Android test, or live Supabase RPC test has been performed. Workflow-run lookup for the latest commit returned no runs.
+- Migration 28 remains a draft and has not been executed. Feature is not live until Dev migration execution and subsequent positive/negative authorization tests pass.
