@@ -46,13 +46,13 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 3. **Trusted enforcement:** update public availability and `create_customer_booking` to reject a date/time overlapping an active closure. Owner writes must be authorized against the exact parlour membership. Add transaction-safe constraints/validation and tests; do not rely on frontend-only hiding.
 4. **Owner UX:** add closure management in the Owner settings/availability area, with clear date, full/partial day, reason/label, create/edit/deactivate and confirmation before saving. No manager/staff workspace expansion.
 5. **Customer UX:** show closed dates/times as unavailable; offer nearby alternatives only when real parlour, service, listed price and availability data support the suggestion.
-6. **Direction C implementation:** apply the approved palette, typography, spacing, navigation and mobile-first layouts to the selected canonical source only after source selection is confirmed. Avoid editing historical HTML copies or the separate PR #6/#7 branches.
+6. **Direction C implementation:** the approved palette and initial visual foundation are now synced into the canonical `parlour_saathi_dev.html` on this branch. Remaining work is visual QA on Android, typography/localization checks, and completing missing Owner/Customer features. Avoid editing historical HTML copies or the separate PR #6/#7 branches.
 7. **Release tests:** anonymous discovery; registered customer booking; unregistered denial; cross-parlour isolation; overlap race; weekly off; full-day and partial-day closure; closure edit/deactivation; existing confirmed booking preservation; Android narrow-screen, localization and PWA checks.
 
 ## 5. Safety / scope
 
 - This audit and source-history recovery made no Supabase changes and did not touch Production.
-- No migrations have been run.
+- No migrations have been run. The restored SQL files and HTML sync are GitHub source changes only.
 - Existing Dev Auth users, parlours, customers, appointments, reviews and confirmed bookings must remain intact.
 - Future DB changes must be additive, preflighted, transaction-safe where possible and post-verified.
 - Do not call the product market-ready until the release gates in `docs/market-ready-product-blueprint.md` pass.
