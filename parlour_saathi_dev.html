@@ -10569,10 +10569,12 @@
             <span class="quick-btn-icon">${Icons.calendar}</span>
             <span class="quick-btn-label">${Utils.esc(this.t("todaysBookings"))}</span>
           </button>
-          <button type="button" class="quick-btn" data-qa="busy">
-            <span class="quick-btn-icon">${Icons.calendar}</span>
-            <span class="quick-btn-label">${Utils.esc(this.t("blockOnlineSlotsQuick"))}</span>
-          </button>
+          ${String(SupabaseService.activeMemberRole || "").toLowerCase() !== "manager" ? `
+            <button type="button" class="quick-btn" data-qa="busy">
+              <span class="quick-btn-icon">${Icons.calendar}</span>
+              <span class="quick-btn-label">${Utils.esc(this.t("blockOnlineSlotsQuick"))}</span>
+            </button>
+          ` : ""}
         `;
         qa.querySelectorAll("[data-qa]").forEach(btn => {
           btn.addEventListener("click", () => {
