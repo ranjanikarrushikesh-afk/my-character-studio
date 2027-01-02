@@ -101,3 +101,5 @@ Migration 08 remains intentionally unexecuted; do not apply blanket browser-tabl
 - Customer online booking now offers only active services with a genuinely populated, valid listed price. Unpriced services may remain visible in the parlour catalogue as information, but are not selectable for online booking; if no priced services exist, the booking submit action is disabled with a clear localized explanation.
 
 - Customer marketplace now has a guest-browse entry from the auth screen when the Dev Supabase client is configured. Guests can explore/search published parlours, see catalog prices and approved reviews, and switch language; bookings and booking history remain behind customer sign-in. The guest flow does not fabricate a session or bypass booking authorization.
+
+- Release gate still open: the existing authenticated Customer flow is password-based. The new guest-browse path does not yet add phone OTP verification before booking; do not describe OTP as implemented until the Supabase SMS/OTP provider and verify flow are configured and tested.
